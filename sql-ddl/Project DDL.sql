@@ -2,7 +2,7 @@ CREATE TABLE PERSON(
     Person_id INT PRIMARY KEY,
     Fname varchar(50),
     Lname varchar(50),
-    Email varchar(100),
+    UNIQUE Email varchar(100),
     Phone varchar(12),
     Created_at varchar(50)
 );
@@ -11,7 +11,7 @@ CREATE TABLE GUEST(
     Person_id INT PRIMARY KEY, 
     Birthday DATE,
     Notes varchar(500),
-    Booker_id INT,
+    UNIQUE Booker_id INT,
     FOREIGN KEY (Person_id) REFERENCES PERSON(Person_id)
 );
 
@@ -57,7 +57,9 @@ CREATE TABLE `EVENT`(
     Event_date DATE,
     Event_type INT, 
     Staff_id INT, 
-    FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id)
+    Venue_id INT
+    FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
+    FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
 );
 
 CREATE TABLE ATTENDANCE(
@@ -74,7 +76,7 @@ CREATE TABLE PROMOTER_COMPANY(
     Company_id INT PRIMARY KEY,
     Company_name varchar(50),
     Company_phone varchar(12),
-    Booker_id INT,
+    UNIQUE Booker_id INT,
     UNIQUE (Booker_id)
 );
 
@@ -93,8 +95,10 @@ CREATE TABLE GUESTLIST(
     `Status` INT, 
     Promoter_id INT, 
     Person_id INT, 
+    Event_id INT
     FOREIGN KEY (Person_id) REFERENCES GUEST(Person_id),
-    FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id)
+    FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id),
+    FOREIGN KEY (Event_id) REFERENCES `EVENT`(Event_id)
 );
 
 CREATE TABLE CONVERSION(
