@@ -1,123 +1,101 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import select
+
+from models import Person, Guest
+from schemas import GuestCreate, GuestUpdate, GuestResponse
 from database import get_db
-from pydantic import BaseModel, EmailStr
-from datetime import date
-import MySQLdb
+
 
 router = APIRouter(
   prefix='/guests',
   tags=["Guests"]
 )
 
-@router.get("/")
-def get_guests(db=Depends(get_db)):
-  cursor = db.cursor()
+@router.get("/", response_model=GuestResponse)
+def get_guests(db:Session = Depends(get_db)):
+   statement = (select(Guest).options(selectinload(Guest.person)))
 
-  cursor.execute("""
-  SELECT * 
-  FROM GUEST
-  JOIN PERSON ON GUEST.Person_id = PERSON.Person_id
-  """)
+   guests = db.scalars(statement).all()
 
-  results = cursor.fetchall()
-  cursor.close()
-
-  return results
+   return guests
 
 
-@router.get("/{person.id}")
+
+@router.get("/{person.id}", response_model=GuestResponse)
 def get_guest(person_id:int, db=Depends(get_db)):
-  cursor = db.cursor()
+  statement = (
+     select(Guest).options(selectinload(Guest.person).where(Guest.person_id == person_id))
+  )
 
-  cursor.execute("""
-  SELECT * 
-  FROM GUEST JOIN PERSON ON GUEST.Person_id = PERSON.Person_id
-  WHERE GUEST.Person_id = %s
-  """, (person_id,))
+  guest = db.scalars(statement).first ()
 
-  result = cursor.fetchone()
-  cursor.close()
-
-  return result
-
-class GuestUpdate(BaseModel):
-  fname:str
-  lname:str
-  email:EmailStr
-  phone:str
-  birthday:date
-  notes: str | None=None
+  return guest
 
 @router.put("/{person.id}")
 def update_guest(
   person_id: int,
-  guest:GuestUpdate,
-  db=Depends(get_db)
+  guest_data:GuestUpdate,
+  db: Session = Depends(get_db)
 ):
-    cursor = db.cursor()
-    try:
-       cursor.execute("SELECT Person_id FROM GUEEST WHERE Person_id = %s", (person_id,))
+  guest = db.get(Guest, person_id)
 
-       if cursor.fetchone() is None:
-          raise HTTPException(
-             status_code=404,
-             detail="Guest not found"
-          )
-
-       cursor.execute("""
-        UPDATE PERSON
-        SET Fname = %s,
-          Lname = %s,
-          Email = %s,
-          Phone=%s
-        WHERE Person_id = %s
-        """,
-        (guest.fname, guest.lname, guest.email, guest.phone, person_id))
-
-       cursor.execute("""
-        UPDATE GUEST
-        SET Birthday = %s,
-          NOTES = %s
-        WHERE Person_id = %s
-        """, (guest.birthday, guest.notes, person_id))
-
-       db.commmit()
-
-       return{
-          "message": "Guest updated successfully",
-          "person_id": person_id
-       }
-    except Exception:
-       db.rollback()
-       raise
-    finally:
-      cursor.close()
-
-@router.post("/")
-def add_guest(guest: GuestUpdate, db=Depends(get_db)):
-  cursor = db.cursor()
+  if guest is None:
+     db.rollback()
+     raise HTTPException(
+        status_code=500,
+        detail="Failed to create guest"
+     )
 
   try:
-    cursor.execute("""
-    INSERT INTO PERSON (Fname, Lname, Email, Phone)
-    VALUES(%s, %s, %s, %s)
-    """, (guest.fname, guest.lname, guest.email, guest.phone))
+     guest.person.fname = guest_data.fname
+     guest.person.lname = guest_data.lname
+     guest.person.email = guest_data.email
+     guest.person.phone = guest_data.phone
 
-    person_id = cursor.lastrowid
+     guest.birthday = guest_data.birthday
+     guest.notes = guest_data.notes
 
-    cursor.execute("""
-    INSERT INTO GUEST (Person_id, Birthday, Notes)
-    VALUES (%s, %s, %s)
-    """,(person_id, guest.birthday, guest.notes))
+     db.commit()
+     db.refresh(guest)
 
-    db.commit()
-
-    return {
-       "message":"Guest created successfully",
-       "person_id": person_id
-    }
+     return guest
   except Exception:
      db.rollback()
-     raise
-  finally:
-     cursor.close()
+     raise HTTPException(
+        status_code=500,
+        detail="Failed to update guest"
+     )
+
+@router.post("/", response_model=GuestResponse)
+def add_guest(guest_data: GuestCreate, db : Session = Depends(get_db)):
+   try:
+      person = Person(
+         fname=guest_data.fname,
+         lname=guest_data.lname,
+         email=guest_data.email,
+         phone=guest_data.phone
+      )
+
+      db.add(person)
+
+      db.flush()
+
+      guest = Guest(
+         person_id = person.person_id,
+         birthday=guest_data.birthday,
+         notes=guest_data.notes
+      )
+
+      db.add(guest)
+
+      db.commit()
+      db.refresh(guest)
+
+      return guest
+   except Exception:
+      db.rollback()
+      raise HTTPException(
+         status_code=500,
+         detail="Failed to create guest"
+      )

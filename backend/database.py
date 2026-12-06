@@ -1,19 +1,31 @@
 import os 
-import MySQLdb
+
 from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
 
 load_dotenv()
 
-DB_CONFIG = {
-  "host" : os.getenv("DB_HOST"),
-  "user" : os.getenv("DB_USER"),
-  "passwd" : os.getenv("DB_PASSWORD"),
-  "db" : os.getenv("DB_NAME"),
-  "port" : int(os.getenv("DB_PORT",3306))
-}
+DATABASE_URL = (
+  f"mysql+mysqldb://{os.getenv('DB_USER')}:"
+  f"{os.getenv('DB_PASSWORD')}@"
+  f"{os.getenv('DB_HOST', 'localhost')}:"
+  f"{os.getenv('DB_PORT', 3306)}/"
+  f"{os.getenv('DB_NAME')}"
+)
+
+engine = create_engine(DATABASE_URL)
+
+SessionLocal = sessionmaker(
+  autocommit = False,
+  autoflush=False, 
+  bind=engine
+)
+
+Base = declarative_base()
 
 def get_db():
-  db = MySQLdb.connect(**DB_CONFIG)
+  db = SessionLocal()
 
   try:
     yield db

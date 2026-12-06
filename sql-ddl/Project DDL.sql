@@ -24,7 +24,7 @@ CREATE TABLE PROMOTER(
 );
 
 CREATE TABLE VENUE(
-    Venue_id INT PRIMARY KEY, 
+    Venue_id INT AUTO_INCREMENT PRIMARY KEY, 
     Address varchar(100),
     Capacity INT, 
     Venue_name varchar(50)
@@ -32,7 +32,7 @@ CREATE TABLE VENUE(
 
 
 CREATE TABLE STAFF(
-    Staff_id INT PRIMARY KEY,
+    Staff_id INT AUTO_INCREMENT PRIMARY KEY,
     Hire_date DATE, 
     Person_id INT, 
     Venue_id INT, 
@@ -52,7 +52,7 @@ CREATE TABLE DOOR_STAFF(
 );
 
 CREATE TABLE `EVENT`(
-    Event_id INT PRIMARY KEY,
+    Event_id INT AUTO_INCREMENT PRIMARY KEY,
     Event_name varchar(50),
     Event_date DATE,
     Event_type INT, 
@@ -63,7 +63,7 @@ CREATE TABLE `EVENT`(
 );
 
 CREATE TABLE ATTENDANCE(
-    Attendance_id INT PRIMARY KEY, 
+    Attendance_id INT AUTO_INCREMENT PRIMARY KEY, 
     Check_in_time DATETIME, 
     Group_size INT, 
     Event_id INT, 
@@ -73,7 +73,7 @@ CREATE TABLE ATTENDANCE(
 );
 
 CREATE TABLE PROMOTER_COMPANY(
-    Company_id INT PRIMARY KEY,
+    Company_id INT AUTO_INCREMENT PRIMARY KEY,
     Company_name varchar(50),
     Company_phone varchar(12),
     UNIQUE Booker_id INT,
@@ -81,7 +81,7 @@ CREATE TABLE PROMOTER_COMPANY(
 );
 
 CREATE TABLE VENUE_TABLE(
-    Venue_id INT, 
+    Venue_id AUTO_INCREMENT INT, 
     Table_no INT, 
     Section INT, 
     Seats INT, 
@@ -90,7 +90,7 @@ CREATE TABLE VENUE_TABLE(
 );
 
 CREATE TABLE GUESTLIST(
-    Entry_id INT PRIMARY KEY, 
+    Entry_id INT AUTO_INCREMENT PRIMARY KEY, 
     Date_added DATE, 
     `Status` INT, 
     Promoter_id INT, 
@@ -102,7 +102,7 @@ CREATE TABLE GUESTLIST(
 );
 
 CREATE TABLE CONVERSION(
-    Entry_id INT, 
+    Entry_id AUTO_INCREMENT INT, 
     Attendance_id INT,
     PRIMARY KEY (Entry_id, Attendance_id),
     FOREIGN KEY (Entry_id) REFERENCES GUESTLIST(Entry_id),
@@ -110,7 +110,7 @@ CREATE TABLE CONVERSION(
 );
 
 CREATE TABLE RESERVATION(
-    Reservation_id INT PRIMARY KEY,
+    Reservation_id INT AUTO_INCREMENT PRIMARY KEY,
     Party_size INT,
     `Status` INT,
     Table_no INT,

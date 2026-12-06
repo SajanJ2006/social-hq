@@ -1,0 +1,81 @@
+from sqlalchemy import Column, Integer, String, Date, ForeignKey
+from sqlalchemy.orm import relationship
+from database import Base
+
+
+class Person(Base):
+    __tablename__ = "PERSON"
+
+    person_id = Column(
+        "Person_id", Integer, primary_key=True, autoincrement=True
+    )
+
+    fname = Column("Fname", String(50))
+    lname = Column("Lname", String(50))
+    email = Column("Email", String(100))
+    phone = Column("Phone", String(20))
+    created_at = Column("Created_at", String(50))
+
+    guest = relationship("Guest", back_populates="person")
+
+class Guest(Base):
+    __tablename__ = "GUEST"
+
+    person_id = Column("Person_id", Integer, ForeignKey("PERSON.Person_id"), primary_key=True)
+
+    birthday = Column("Birthday", Date)
+    notes = Column("Notes", String(500))
+    booker_id = Column("Booker_id", Integer)
+
+    person = relationship("Person", back_populates="guest")
+
+class Promoter(Base):
+    __tablename__ = "PROMOTER"
+
+    promoter_id = Column("Promoter_id", Integer, primary_key=True, autoincrement=True)
+    person_id = Column("Person_id", Integer, ForeignKey("PERSON.person_id"))
+
+    alias = Column("Alias", String(50))
+
+    person = relationship("Person")
+
+class Venue(Base):
+    __tablename__ = "VENUE"
+
+    venue_id = Column("Venue_id", Integer, primary_key=True, autoincrement=True)
+    address = Column("Address", String(100))
+    capacity = Column("Capacity", Integer)
+    venue_name = Column("Venue_name", String(50))
+
+    staff = relationship("Staff", back_populates="venue")
+
+class Staff(Base):
+    __tablename__ = "STAFF"
+
+    staff_id = Column("Staff_id", Integer, primary_key=True, autoincrement=True)
+    hire_date = Column("Hire_date", Date)
+    person_id = Column("Person_id", Integer, ForeignKey("PERSON.Person_id"))
+    venue_id = Column("Venue_id", Integer, ForeignKey("VENUE.Venue_id"))
+
+    person = relationship("Person")
+    venue = relationship("Venue", back_populates="staff")
+
+class Admin(Base):
+    __tablename__ = "ADMIN"
+
+    staff_id = Column("Staff_id", Integer, ForeignKey("STAFF.Staff_id"), primary_key=True)
+
+    admin_level = Column("Admin_level", Integer)
+
+    staff = relationship("Staff")
+
+class Event(Base):
+    __tablename__ = "Event"
+
+    event_id = Column("Event_id", Integer, primary_key=True, autoincrement=True)
+    event_name = Column("Event_name", String(50))
+    event_date = Column("Event_date", Date)
+    event_type = Column("Event_type", Integer)
+    staff_id = Column("Staff_id", Integer, ForeignKey("ADMIN.Staff_id"))
+
+    admin = relationship("Admin")

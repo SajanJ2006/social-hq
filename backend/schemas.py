@@ -1,0 +1,150 @@
+from pydantic import BaseModel, EmailStr, ConfigDict
+from datetime import date
+
+
+# Guest Schemas
+class GuestCreate(BaseModel):
+    fname : str
+    lname : str
+    email : EmailStr
+    phone : str
+    birthday : date
+    notes : str | None=None
+
+class GuestUpdate(BaseModel):
+    fname : str
+    lname : str
+    email : EmailStr
+    phone : str
+    birthday : date
+    notes : str | None=None
+
+# Promoter Schemas
+class PromoterCreate(BaseModel):
+    promoter_id : int
+    person_id : int
+    alias : str
+
+class PromoterUpdate(BaseModel):
+    alias:str
+
+# Venue Schemas
+class VenueCreate(BaseModel):
+    venue_id: int
+    address : str
+    capacity: int
+    venue_name: str
+
+class VenueUpdate(BaseModel):
+    address: str
+    capacity: int
+    venue_name: str
+
+# Staff Schemas
+class StaffCreate(BaseModel):
+    staff_id : int
+    hire_date : date
+    person_id : int
+    venue_id : int
+
+class StaffUpdate(BaseModel):
+    hire_date : date
+    venue_id : int
+
+#Admin Schemas
+class StaffCreate(BaseModel):
+    staff_id : int
+    hire_date : date
+    person_id : int
+    value_id : int
+
+class StaffUpdate(BaseModel):
+    hire_date : date
+    venue_id : int
+
+#Admin Schemas
+class AdminCreate(BaseModel):
+    staff_id: int
+    admin_level:int
+
+class AdminUpdate(BaseModel):
+    admin_level:int
+
+#Door Staff Schema
+class DoorStaffCreate(BaseModel):
+    staff_id : int
+
+#Event Schemas
+class EventCreate(BaseModel):
+    event_id : int
+    event_name : str
+    event_date : date
+    event_type : int
+    staff_id : int
+
+class EventUpdate(BaseModel):
+    event_name : str
+    event_date : date
+    event_type : int
+    staff_id : int
+
+#Responses
+class PersonResponse(BaseModel):
+    person_id : int
+    fname : str
+    lname : str
+    email : str
+    phone : str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class GuestResponse(BaseModel):
+    birthday : date
+    notes : str | None = None
+    person : PersonResponse
+
+    model_config = ConfigDict(from_attributes=True)
+
+class PromoterResponse(BaseModel):
+    promoter_id : int
+    person_id : int
+    alias : str
+
+    model_config = ConfigDict(from_attributes=True)
+
+class VenueResponse(BaseModel):
+    venue_id : int
+    address : int
+    capacity : int
+    venue_name : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class StaffResponse(BaseModel):
+    staff_id  : int
+    hire_date : date
+    person_id : int
+    venue_id : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class AdminResponse(BaseModel):
+    staff_id : int
+    admin_level : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class DoorStaffResponse(BaseModel):
+    staff_id : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class EventResponse(BaseModel):
+    event_id : int
+    event_name : str
+    event_date : date
+    event_type : int
+    staff_id : int
+
+    model_config = ConfigDict(from_attributes=True)
+
