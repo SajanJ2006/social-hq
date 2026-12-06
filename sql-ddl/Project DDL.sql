@@ -1,9 +1,9 @@
 CREATE TABLE PERSON(
-    Person_id INT PRIMARY KEY,
+    Person_id INT AUTO_INCREMENT PRIMARY KEY,
     Fname varchar(50),
     Lname varchar(50),
     UNIQUE Email varchar(100),
-    Phone varchar(12),
+    UNIQUE Phone varchar(12),
     Created_at varchar(50)
 );
 
