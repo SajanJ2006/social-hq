@@ -61,8 +61,8 @@ def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(ge
   if venue is None:
     db.rollback()
     raise HTTPException(
-      status_code=500,
-      detail="Failed to update venue"
+      status_code=404,
+      detail="Failed to find venue"
     )  
 
   try:
