@@ -89,6 +89,21 @@ class EventUpdate(BaseModel):
     event_type : int
     staff_id : int
 
+#Guestlist Schemas
+class GuestlistCreate(BaseModel):
+    entry_id : int
+    date_added : date
+    status : int
+    promoter_id : int
+    person_id : int
+    event_id : int
+
+class GuestlistUpdate(BaseModel):
+    date_added : date
+    status : int
+    promoter_id : int
+    person_id : int
+
 #Responses
 class PersonResponse(BaseModel):
     person_id : int
@@ -157,3 +172,10 @@ class EventResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class GuestlistResponse(BaseModel):
+    entry_id : int
+    date_added : int
+    status : int
+    promoter_id : int
+    person_id : int
+    event_id : int

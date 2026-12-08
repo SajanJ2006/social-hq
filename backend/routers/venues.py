@@ -113,6 +113,7 @@ def get_tables(venue_id:int, db : Session = Depends(get_db)):
   venue = db.get(Venue, venue_id)
 
   if venue is None:
+    db.rollback()
     raise HTTPException(
       status_code=404,
       detail="Venue not found"

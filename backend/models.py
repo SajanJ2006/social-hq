@@ -80,6 +80,7 @@ class Event(Base):
     staff_id = Column("Staff_id", Integer, ForeignKey("ADMIN.Staff_id"))
 
     admin = relationship("Admin")
+    guestlist = relationship("Guestlist", back_populates="event")
 
 class VenueTable(Base):
     __tablename__ = "VENUE_TABLE"
@@ -90,3 +91,17 @@ class VenueTable(Base):
     seats = Column("Seats", Integer)
 
     venue = relationship("Venue", back_populates="tables")
+
+class Guestlist(Base):
+    __tablename__ = "GUESTLIST"
+
+    entry_id = Column("Entry_id", Integer, autoincrement=True, primary_key=True)
+    date_added = Column("Date_added", Date)
+    status = Column("Status", Integer)
+    promoter_id = Column("Promoter_id", Integer, ForeignKey("PROMOTER.Promoter_id"))
+    person_id = Column("Person_id", Integer, ForeignKey("GUEST.Person_id"))
+    event_id = Column("Event_id", Integer, ForeignKey("EVENT.event_id"))
+
+    event = relationship("Event", back_populates="guestlist")
+    guest = relationship("Guest")
+    promoter = relationship("Promoter")

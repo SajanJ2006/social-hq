@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from models import Event
-from schemas import EventCreate, EventResponse, EventUpdate
+from models import Event, Guestlist
+from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse
 from database import get_db
 
 router = APIRouter(
@@ -84,3 +84,47 @@ def edit_event(event_data:EventUpdate, event_id:int, db : Session = Depends(get_
             detail="Failed to update event"
         )
 
+@router.get("/{event_id}/guestlist", response_model=GuestlistResponse)
+def get_guestlist(event_id:int, db : Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+
+    if event is None :
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    statement = select(Guestlist).where(Guestlist.event_id == event_id)
+
+    guestlist = db.scalars(statement).all()
+
+    return guestlist
+
+@router.post("/{event_id}/guestlist", response_model=GuestlistResponse)
+def add_to_guestlist(event_id:int, guestlist_data:GuestlistCreate, db : Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+
+    if event is None :
+        db.rollback()
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    guestlist = Guestlist(
+        entry_id = guestlist_data.entry_id,
+        date_added = guestlist_data.date_added,
+        status = guestlist_data.status,
+        promoter_id = guestlist_data.promoter_id,
+        person_id = guestlist_data.person_id,
+        event_id = guestlist_data.event_id
+    )
+
+    db.add(guestlist)
+
+    db.commit()
+
+    db.refresh(guestlist)
+
+    return guestlist
