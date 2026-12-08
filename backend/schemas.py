@@ -40,6 +40,18 @@ class VenueUpdate(BaseModel):
     capacity: int
     venue_name: str
 
+# Venue Table Schemas
+class VenueTableCreate(BaseModel):
+    table_no = int
+    section = int
+    seats = int
+
+class VenueTableResponse(BaseModel):
+    venue_id = int
+    table_no = int
+    section = int
+    seats = int
+
 # Staff Schemas
 class StaffCreate(BaseModel):
     staff_id : int
@@ -106,6 +118,14 @@ class VenueResponse(BaseModel):
     address : int
     capacity : int
     venue_name : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class VenueTableResponse(BaseModel):
+    venue_id : int
+    table_no : int
+    section : int
+    seats : int
 
     model_config = ConfigDict(from_attributes=True)
 

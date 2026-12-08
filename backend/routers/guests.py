@@ -22,17 +22,17 @@ def get_guests(db:Session = Depends(get_db)):
 
 
 
-@router.get("/{person.id}", response_model=GuestResponse)
-def get_guest(person_id:int, db=Depends(get_db)):
+@router.get("/{person_id}", response_model=GuestResponse)
+def get_guest(person_id:int, db: Session = Depends(get_db)):
   statement = (
      select(Guest).options(selectinload(Guest.person).where(Guest.person_id == person_id))
   )
 
-  guest = db.scalars(statement).first ()
+  guest = db.scalars(statement).first()
 
   return guest
 
-@router.put("/{person.id}")
+@router.put("/{person_id}", response_model=GuestResponse)
 def update_guest(
   person_id: int,
   guest_data:GuestUpdate,
@@ -44,7 +44,7 @@ def update_guest(
      db.rollback()
      raise HTTPException(
         status_code=500,
-        detail="Failed to create guest"
+        detail="Failed to update guest"
      )
 
   try:

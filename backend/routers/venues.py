@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from models import Venue
-from schemas import VenueCreate, VenueResponse
+from models import Venue, VenueTable
+from schemas import VenueCreate, VenueResponse, VenueUpdate, VenueTableCreate, VenueTableResponse
 from database import get_db
 
 router = APIRouter(
@@ -24,9 +24,9 @@ def get_venues(db : Session = Depends(get_db)):
 def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db)):
   try :
     venue = Venue(
-      venue_id = venue_data.venue_id
-      capacity = venue_data.capacity
-      venue_name = venue_data.venue_name
+      venue_id = venue_data.venue_id,
+      capacity = venue_data.capacity,
+      venue_name = venue_data.venue_name,
       address = venue_data.address
     )
     
@@ -44,3 +44,82 @@ def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db)):
       status_code=500,
       detail="Failed to create venue"
     )
+
+@router.get("/{venue_id}", response_model=VenueResponse)
+def get_venue(venue_id:int, db : Session = Depends(get_db)):
+  statement = (select(Venue).where(Venue.venue_id == venue_id))
+
+  venue = db.scalars(statement).first()
+
+  return venue
+
+
+@router.put("/{venue_id}", response_model=VenueResponse)
+def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(get_db)):
+  venue = db.get(Venue, venue_id)
+
+  if venue is None:
+    db.rollback()
+    raise HTTPException(
+      status_code=500,
+      detail="Failed to update venue"
+    )  
+
+  try:
+    venue.venue_name = venue_data.venue_name
+    venue.address = venue_data.address
+    venue.capacity = venue_data.capacity
+
+    db.commit()
+    db.refresh(venue)
+
+    return venue
+  except Exception:
+    db.rollback()
+    raise HTTPException(
+      status_code=500,
+      detail="Failed to update guest"
+    )
+
+
+
+@router.post("/{venue_id}/tables", response_model=VenueTableResponse)
+def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session = Depends(get_db)):
+  venue = db.get(Venue, venue_id)
+
+  if venue is None:
+    raise HTTPException(
+      status_code=404,
+      detail="Venue not found"
+    )
+
+  venue_table = VenueTable(
+    venue_id = venue_id,
+    table_no = table_data.table_no,
+    section = table_data.section,
+    seats = table_data.seats
+  )
+
+  db.add(venue_table)
+
+  db.commit()
+
+  db.refresh(venue_table)
+
+  return venue_table
+
+@router.get("/{venue_id}/tables", response_model=VenueTableResponse)
+def get_tables(venue_id:int, db : Session = Depends(get_db)):
+  venue = db.get(Venue, venue_id)
+
+  if venue is None:
+    raise HTTPException(
+      status_code=404,
+      detail="Venue not found"
+    )
+
+  statement = select(VenueTable).where(VenueTable.venue_id == venue_id)
+
+  tables = db.scalars(statement).all()
+
+  return tables

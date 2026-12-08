@@ -48,6 +48,7 @@ class Venue(Base):
     venue_name = Column("Venue_name", String(50))
 
     staff = relationship("Staff", back_populates="venue")
+    tables = relationship("VenueTable", back_populates="venue")
 
 class Staff(Base):
     __tablename__ = "STAFF"
@@ -79,3 +80,13 @@ class Event(Base):
     staff_id = Column("Staff_id", Integer, ForeignKey("ADMIN.Staff_id"))
 
     admin = relationship("Admin")
+
+class VenueTable(Base):
+    __tablename__ = "VENUE_TABLE"
+
+    venue_id = Column("Venue_id", Integer, primary_key=True, ForeignKey=("VENUE.Venue_id"))
+    table_no = Column("Table_no", Integer, primary_key=True)
+    section = Column("Section", Integer)
+    seats = Column("Seats", Integer)
+
+    venue = relationship("Venue", back_populates="tables")
