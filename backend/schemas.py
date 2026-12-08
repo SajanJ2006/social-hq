@@ -52,17 +52,6 @@ class StaffUpdate(BaseModel):
     venue_id : int
 
 #Admin Schemas
-class StaffCreate(BaseModel):
-    staff_id : int
-    hire_date : date
-    person_id : int
-    value_id : int
-
-class StaffUpdate(BaseModel):
-    hire_date : date
-    venue_id : int
-
-#Admin Schemas
 class AdminCreate(BaseModel):
     staff_id: int
     admin_level:int
