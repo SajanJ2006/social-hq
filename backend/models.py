@@ -107,6 +107,7 @@ class Guestlist(Base):
     event = relationship("Event", back_populates="guestlist")
     guest = relationship("Guest")
     promoter = relationship("Promoter")
+    conversions = relationship("Conversion")
 
 class Attendance(Base):
     __tablename__ = "ATTENDANCE"
@@ -119,6 +120,7 @@ class Attendance(Base):
 
     event = relationship("Event", back_populates="attendance")
     guest = relationship("Guest", back_populates="attendance")
+    conversions = relationship("Conversion")
 
 class Reservation(Base):
     __tablename__ = "RESERVATION"
@@ -139,3 +141,24 @@ class Promoter_Company(Base):
     company_name = Column("Company_name", String(50))
     company_phone = Column("Company_phone", String(12))
     booker_id = Column("Booker_id", Integer)
+
+
+class Conversion(Base):
+    __tablename__ = "CONVERSION"
+
+    entry_id = Column(
+        "Entry_id",
+        Integer,
+        ForeignKey("GUESTLIST.Entry_id"),
+        primary_key=True
+    )
+
+    attendance_id = Column(
+        "Attendance_id",
+        Integer,
+        ForeignKey("ATTENDANCE.Attendance_id"),
+        primary_key=True
+    )
+
+    guestlist_entry = relationship("Guestlist")
+    attendance = relationship("Attendance")
