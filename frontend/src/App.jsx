@@ -1,6 +1,5 @@
 import './App.css'
-import Sidebar from './components/Sidebar'
-import Header from './components/Header'
+import Layout from './components/Layout'
 /* 
 function App() {
   return (
@@ -18,7 +17,7 @@ function App() {
 }
 
 export default App
-*/
+
 
 function App() {
   return (
@@ -41,6 +40,22 @@ function App() {
 
       
     </div>
+  )
+}
+
+export default App
+
+*/
+
+function App() {
+  return ( 
+    <Layout>
+
+      <h1>Boom</h1>
+
+      <p> Your nightlife operations at a glance.</p>
+
+    </Layout>
   )
 }
 
