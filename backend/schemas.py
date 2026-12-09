@@ -1,3 +1,5 @@
+import datetime
+
 from pydantic import BaseModel, EmailStr, ConfigDict
 from datetime import date
 
@@ -21,7 +23,6 @@ class GuestUpdate(BaseModel):
 
 # Promoter Schemas
 class PromoterCreate(BaseModel):
-    promoter_id : int
     person_id : int
     alias : str
 
@@ -30,7 +31,6 @@ class PromoterUpdate(BaseModel):
 
 # Venue Schemas
 class VenueCreate(BaseModel):
-    venue_id: int
     address : str
     capacity: int
     venue_name: str
@@ -47,14 +47,12 @@ class VenueTableCreate(BaseModel):
     seats = int
 
 class VenueTableResponse(BaseModel):
-    venue_id = int
     table_no = int
     section = int
     seats = int
 
 # Staff Schemas
 class StaffCreate(BaseModel):
-    staff_id : int
     hire_date : date
     person_id : int
     venue_id : int
@@ -77,7 +75,6 @@ class DoorStaffCreate(BaseModel):
 
 #Event Schemas
 class EventCreate(BaseModel):
-    event_id : int
     event_name : str
     event_date : date
     event_type : int
@@ -91,7 +88,6 @@ class EventUpdate(BaseModel):
 
 #Guestlist Schemas
 class GuestlistCreate(BaseModel):
-    entry_id : int
     date_added : date
     status : int
     promoter_id : int
@@ -103,6 +99,17 @@ class GuestlistUpdate(BaseModel):
     status : int
     promoter_id : int
     person_id : int
+
+#Attendance Schemas
+class AttendanceCreate(BaseModel):
+    check_in_time : datetime
+    group_size : int
+    event_id : int
+    person_id : int
+
+class AttendanceUpdate(BaseModel):
+    check_in_time : datetime
+    group_size : int
 
 #Responses
 class PersonResponse(BaseModel):
@@ -179,3 +186,14 @@ class GuestlistResponse(BaseModel):
     promoter_id : int
     person_id : int
     event_id : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class AttendanceResponse(BaseModel):
+    attendance_id : int
+    check_in_time : datetime
+    group_size : int
+    event_id : int
+    person_id : int
+
+    model_config = ConfigDict(from_attributes=True)

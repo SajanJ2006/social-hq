@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -105,3 +105,15 @@ class Guestlist(Base):
     event = relationship("Event", back_populates="guestlist")
     guest = relationship("Guest")
     promoter = relationship("Promoter")
+
+class Attendance(Base):
+    __tablename__ = "ATTENDANCE"
+
+    attendance_id = Column("Attendance_id", autoincrement=True, primary_key=True)
+    check_in_time = Column("Check_in_time", DateTime)
+    group_size = Column("Group_size", Integer)
+    event_id = Column("Event_id", Integer, ForeignKey("EVENT.Event_id"))
+    person_id = Column("Person_id", Integer, ForeignKey("GUEST.Person_id"))
+
+    event = relationship("Event")
+    guest = relationship("Guest")

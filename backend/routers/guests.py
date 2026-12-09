@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from models import Person, Guest
-from schemas import GuestCreate, GuestUpdate, GuestResponse
+from models import Person, Guest, Attendance
+from schemas import GuestCreate, GuestUpdate, GuestResponse, AttendanceResponse
 from database import get_db
 
 
@@ -99,3 +99,11 @@ def add_guest(guest_data: GuestCreate, db : Session = Depends(get_db)):
          status_code=500,
          detail="Failed to create guest"
       )
+
+@router.get("/{person_id}/attendance", response_model=list[AttendanceResponse])
+def get_attendances(person_id:int, db : Session = Depends(get_db)):
+   statement = select(Attendance).where(Attendance.person_id == person_id)
+
+   attendances = db.scalars(statement).all()
+
+   return attendances

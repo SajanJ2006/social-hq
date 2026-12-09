@@ -11,14 +11,14 @@ CREATE TABLE GUEST(
     Person_id INT PRIMARY KEY, 
     Birthday DATE,
     Notes varchar(500),
-    UNIQUE Booker_id INT,
+    Booker_id INT UNIQUE AUTO_INCREMENT,
     FOREIGN KEY (Person_id) REFERENCES PERSON(Person_id)
 );
 
 CREATE TABLE PROMOTER(
     Person_id INT, 
     Alias varchar(50),
-    Promoter_id INT,
+    Promoter_id AUTO_INCREMENT INT,
     FOREIGN KEY (Person_id) REFERENCES PERSON(Person_id),
     PRIMARY KEY(Promoter_id)
 );
@@ -57,7 +57,7 @@ CREATE TABLE `EVENT`(
     Event_date DATE,
     Event_type INT, 
     Staff_id INT, 
-    Venue_id INT
+    Venue_id INT,
     FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
     FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
 );
@@ -81,7 +81,7 @@ CREATE TABLE PROMOTER_COMPANY(
 );
 
 CREATE TABLE VENUE_TABLE(
-    Venue_id AUTO_INCREMENT INT, 
+    Venue_id INT, 
     Table_no INT, 
     Section INT, 
     Seats INT, 
@@ -95,14 +95,14 @@ CREATE TABLE GUESTLIST(
     `Status` INT, 
     Promoter_id INT, 
     Person_id INT, 
-    Event_id INT
+    Event_id INT,
     FOREIGN KEY (Person_id) REFERENCES GUEST(Person_id),
     FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id),
     FOREIGN KEY (Event_id) REFERENCES `EVENT`(Event_id)
 );
 
 CREATE TABLE CONVERSION(
-    Entry_id AUTO_INCREMENT INT, 
+    Entry_id INT, 
     Attendance_id INT,
     PRIMARY KEY (Entry_id, Attendance_id),
     FOREIGN KEY (Entry_id) REFERENCES GUESTLIST(Entry_id),

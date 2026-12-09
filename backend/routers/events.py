@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from models import Event, Guestlist
-from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse
+from models import Event, Guestlist, Attendance
+from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse, AttendanceResponse
 from database import get_db
 
 router = APIRouter(
@@ -25,7 +25,7 @@ def get_event(event_id:int, db : Session = Depends(get_db)):
         select(Event).where(Event.event_id == event_id)
     )
 
-    event = db.scalars(statement)
+    event = db.scalars(statement).first()
 
     return event
 
@@ -34,7 +34,6 @@ def get_event(event_id:int, db : Session = Depends(get_db)):
 def create_event(event_data : EventCreate,db : Session = Depends(get_db)):
     try:
         event = Event(
-            event_id = event_data.event_id,
             event_name = event_data.event_name,
             event_date = event_data.event_date,
             event_type = event_data.event_type,
@@ -128,3 +127,20 @@ def add_to_guestlist(event_id:int, guestlist_data:GuestlistCreate, db : Session 
     db.refresh(guestlist)
 
     return guestlist
+
+
+@router.get("./{event_id}/attendance}", response_model=list[AttendanceResponse])
+def get_attendances(event_id:int, db : Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    statement = select(Attendance).where(Attendance.event_id == event_id)
+
+    attendances = db.scalars(statement).all()
+
+    return attendances
