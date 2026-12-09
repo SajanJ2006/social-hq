@@ -1,5 +1,15 @@
 import './App.css'
+import { Routes, Route } from 'react-router-dom'
+
 import Layout from './components/Layout'
+import Dashboard from './pages/Dashboard'
+import Events from './pages/Events'
+import Guestlists from './pages/Guestlists'
+import Guests from './pages/Guests'
+import Promoters from './pages/Promoters'
+import Venues from './pages/Venues'
+import Staff from './pages/Staff'
+
 /* 
 function App() {
   return (
@@ -45,7 +55,7 @@ function App() {
 
 export default App
 
-*/
+
 
 function App() {
   return ( 
@@ -56,6 +66,30 @@ function App() {
       <p> Your nightlife operations at a glance.</p>
 
     </Layout>
+  )
+}
+
+export default App
+
+*/
+
+function App () {
+  return (
+    <Routes>
+
+      <Route path = "/" element = {<Layout />}>
+
+        <Route index element = {<Dashboard />} />
+        <Route path = "events" element = {<Events />} />
+        <Route path = "guestlists" element = {<Guestlists />} />
+        <Route path = "guests" element = {<Guests />} />
+        <Route path = "promoters" element = {<Promoters />} />
+        <Route path = "venues" element = {<Venues />} />
+        <Route path = "staff" element = {<Staff />} />
+      
+      </Route>
+
+    </Routes>
   )
 }
 

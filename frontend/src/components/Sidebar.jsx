@@ -1,3 +1,4 @@
+import { NavLink } from 'react-router-dom'
 import {
     LayoutDashboard,
     CalendarDays,
@@ -13,7 +14,7 @@ import Brand from './Brand'
 const workspaceItems = [
     {name: 'Overview', path: '/', icon: LayoutDashboard},
     {name: 'Events', path: '/events', icon: CalendarDays},
-    {name: 'Guestlists', path: '/guestlsits', icon: ClipboardList}
+    {name: 'Guestlists', path: '/guestlists', icon: ClipboardList}
 ]
 
 const managementItems = [
@@ -42,14 +43,16 @@ function Sidebar() {
                     </p>
 
                     {workspaceItems.map((item) => (
-                        <button
+
+                        <NavLink
                             key = {item.path}
+                            to = {item.path}
+                            end = {item.path === '/'}
                             className = "navigation-item"
-                            type = "button"
                         >
                             <item.icon size = {20} />
-                            <span>{item.name}</span>
-                        </button>
+                            <span> {item.name} </span>
+                        </NavLink>
                     ))}
 
                 </div>
@@ -61,14 +64,16 @@ function Sidebar() {
                     </p>
 
                     {managementItems.map((item) => (
-                        <button
+                        
+                        <NavLink
                             key = {item.path}
+                            to = {item.path}
+                            end = {item.path === '/'}
                             className = "navigation-item"
-                            type = "button"
                         >
                             <item.icon size = {20} />
-                            <span>{item.name}</span>
-                        </button>
+                            <span> {item.name} </span>
+                        </NavLink>
                     ))}
 
                 </div>
