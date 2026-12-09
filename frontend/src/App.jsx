@@ -1,5 +1,6 @@
 import './App.css'
 import Sidebar from './components/Sidebar'
+import Header from './components/Header'
 /* 
 function App() {
   return (
@@ -25,10 +26,20 @@ function App() {
 
       <Sidebar />
 
-      <main className = "main-content">
-        <h1>boom</h1>
+      <div className = "main-layout">
+        <Header />
+
+        <main className = "main-content">
+
+        <h1>Boom</h1>
+
         <p>Your nightlife operations, at a glance</p>
-      </main>
+
+        </main>
+
+      </div>
+
+      
     </div>
   )
 }

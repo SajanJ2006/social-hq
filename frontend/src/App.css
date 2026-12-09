@@ -177,3 +177,100 @@
   font-size: 11px;
   color: var(--color-muted);
 }
+
+/* Main Applicaiton Layout */
+
+.main-layout {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Application Headers */
+
+.header {
+  height: var(--header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 32px;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Header Breadcrumbs (extentions) */
+
+.header-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-muted);
+}
+
+.breadcrumb-section {
+  font-size: 13px;
+}
+
+.breadcrumb-current {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color--text);
+}
+
+/* Header Actions */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.header-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.header-button:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.header-separator {
+  width: 1px;
+  height: 32px;
+  background-color: var(--color-border);
+}
+
+/* Admin/Header Profile */
+
+.header-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color--text);
+}
+
+.profile-information {
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.profile-role {
+  font-size: 11px;
+  color: var(--color-muted);
+}
