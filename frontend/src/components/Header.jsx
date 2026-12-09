@@ -1,19 +1,33 @@
 import {ChevronRight, Bell, CircleUserRound} from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+
+const breadcrumbItems = {
+    '/': { section: 'Workspace', page: 'Overview'},
+    '/events': { section: 'Workspace', page: 'Events'},
+    '/guestlists': { section: 'Workspace', page: 'Guestlists'},
+    '/guests': { section: 'Management', page: 'Guests'},
+    '/promoters': { section: 'Management', page: 'Promoters'},
+    '/venues': { section: 'Management', page: 'Venues'},
+    '/staff': { section: 'Management', page: 'Staff'}
+}
 
 function Header() {
+    
+    const location = useLocation();
+    const breadcrumb = (breadcrumbItems[location.pathname] || { section: 'Workspace', page: 'Unknown'})
     return (
         <header className = "header">
             
             <div className = "header-breadcrumbs">
 
                 <span className = "breadcrumb-section">
-                    Workspace
+                    {breadcrumb.section}
                 </span>
 
                 <ChevronRight size = {16} />
 
                 <span className = "breadcrumb-current">
-                    Overview
+                    {breadcrumb.page}
                 </span>
 
             </div>
