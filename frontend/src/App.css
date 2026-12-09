@@ -73,3 +73,107 @@
   font-size: 15px;
   color: var(--color-text);
 }
+
+/* Application Layout */
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--color-content);
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+}
+
+
+/* Sidebar Design/Layout */
+
+.sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-background);
+  border-right: 1px solid var(--color-border);
+}
+
+/* Sidebar Branding */
+
+.sidebar-brand {
+  padding: 32px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar-brand .brand-name {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+.sidebar-brand .brand-subtitle {
+  font-size: 9;
+  letter-spacing: 3px;
+}
+
+.sidebar-brand .brand-racing-stripes {
+  margin-top: 16px;
+}
+
+/* Sidebar Navigation */
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 24px 12px;
+}
+
+.navigation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.navigation-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--color-muted);
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+/* Navigation Items */
+
+.navigation-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: (var--color-muted);
+  text-align: left;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.navigation-item:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+/* Sidebar Footer */
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 20px 12px;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+  font-size: 11px;
+  color: var(--color-muted);
+}
