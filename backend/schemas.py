@@ -111,6 +111,27 @@ class AttendanceUpdate(BaseModel):
     check_in_time : datetime
     group_size : int
 
+#Reservation Schemas
+class ReservationCreate(BaseModel):
+    party_size : int
+    status : int
+    table_no : int
+    venue_id : int
+    event_id : int
+    guest_bid : int
+    promoter_bid : int
+    pcompany_bid : int
+
+class ReservationUpdate(BaseModel):
+    party_size : int
+    status : int
+    table_no : int
+
+#Conversion Schemas
+class ConversionCreate(BaseModel):
+    entry_id: int
+    attendance_id: int
+
 #Responses
 class PersonResponse(BaseModel):
     person_id : int
@@ -195,5 +216,24 @@ class AttendanceResponse(BaseModel):
     group_size : int
     event_id : int
     person_id : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class ReservationResponse(BaseModel):
+    reservation_id : int
+    party_size : int
+    status : int
+    table_no : int
+    venue_id : int
+    event_id : int
+    guest_bid : int
+    promoter_bid : int
+    pcompany_bid : int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class ConversionResponse(BaseModel):
+    entry_id: int
+    attendance_id: int
 
     model_config = ConfigDict(from_attributes=True)

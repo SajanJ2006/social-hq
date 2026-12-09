@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from models import Promoter, Guestlist
-from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, GuestlistResponse
+from models import Promoter, Guestlist, Reservation
+from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, GuestlistResponse, ReservationResponse
 from database import get_db
 
 router = APIRouter(
@@ -92,5 +92,19 @@ def get_guestlist(promoter_id:int, db : Session = Depends(get_db)):
 
     return guestlist
 
+@router.get("/{promoter_id}/reservations", response_model=list[ReservationResponse])
+def get_responses(promoter_id:int, db : Session = Depends(get_db)):
+    promoter = db.get(Promoter, promoter_id)
 
+    if promoter is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Promoter not found"
+        )
+
+    statement = select(Reservation).where(Reservation.promoter_bid == promoter.promoter_id)
+
+    reservations = db.scalars(statement).all()
+
+    return reservations
     

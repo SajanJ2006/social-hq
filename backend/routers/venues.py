@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from models import Venue, VenueTable
-from schemas import VenueCreate, VenueResponse, VenueUpdate, VenueTableCreate, VenueTableResponse
+from models import Venue, VenueTable, Reservation
+from schemas import VenueCreate, VenueResponse, VenueUpdate, VenueTableCreate, VenueTableResponse, ReservationResponse
 from database import get_db
 
 router = APIRouter(
@@ -124,3 +124,19 @@ def get_tables(venue_id:int, db : Session = Depends(get_db)):
   tables = db.scalars(statement).all()
 
   return tables
+
+@router.get("/{venue_id}/reservations", response_model=list[ReservationResponse])
+def get_reservations(venue_id:int, db : Session = Depends(get_db)):
+  venue = db.get(Venue, venue_id)
+
+  if venue is None:
+    raise HTTPException(
+      status_code=404,
+      detail="Venue not found"
+    )
+
+  statement = select(Reservation).where(Reservation.venue_id == venue_id)
+
+  reservations = db.scalars(statement).all()
+
+  return reservations

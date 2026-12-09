@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import select
 
-from models import Person, Guest, Attendance
-from schemas import GuestCreate, GuestUpdate, GuestResponse, AttendanceResponse
+from models import Person, Guest, Attendance, Reservation
+from schemas import GuestCreate, GuestUpdate, GuestResponse, AttendanceResponse, ReservationResponse
 from database import get_db
 
 
@@ -107,3 +107,19 @@ def get_attendances(person_id:int, db : Session = Depends(get_db)):
    attendances = db.scalars(statement).all()
 
    return attendances
+
+@router.get("/{person_id}/reservations", response_model=ReservationResponse)
+def get_reservations(person_id:int, db : Session = Depends(get_db)):
+   guest = db.get(Guest, person_id)
+
+   if guest is None:
+      raise HTTPException(
+         status_code=404,
+         detail="Guest not found"
+      )
+
+   statement = select(Reservation).where(Reservation.guest_bid == guest.booker_id)
+
+   reservations = db.scalars(statement).all()
+
+   return reservations

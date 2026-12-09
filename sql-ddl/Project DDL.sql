@@ -2,8 +2,8 @@ CREATE TABLE PERSON(
     Person_id INT AUTO_INCREMENT PRIMARY KEY,
     Fname varchar(50),
     Lname varchar(50),
-    UNIQUE Email varchar(100),
-    UNIQUE Phone varchar(12),
+    Email varchar(100) UNIQUE,
+    Phone varchar(12) UNIQUE,
     Created_at varchar(50)
 );
 
@@ -76,8 +76,7 @@ CREATE TABLE PROMOTER_COMPANY(
     Company_id INT AUTO_INCREMENT PRIMARY KEY,
     Company_name varchar(50),
     Company_phone varchar(12),
-    UNIQUE Booker_id INT,
-    UNIQUE (Booker_id)
+    Booker_id INT UNIQUE
 );
 
 CREATE TABLE VENUE_TABLE(

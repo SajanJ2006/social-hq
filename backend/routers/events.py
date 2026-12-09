@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from models import Event, Guestlist, Attendance
-from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse, AttendanceResponse
+from models import Event, Guestlist, Attendance, Reservation
+from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse, AttendanceResponse, ReservationResponse
 from database import get_db
 
 router = APIRouter(
@@ -129,7 +129,7 @@ def add_to_guestlist(event_id:int, guestlist_data:GuestlistCreate, db : Session 
     return guestlist
 
 
-@router.get("./{event_id}/attendance}", response_model=list[AttendanceResponse])
+@router.get("/{event_id}/attendance}", response_model=list[AttendanceResponse])
 def get_attendances(event_id:int, db : Session = Depends(get_db)):
     event = db.get(Event, event_id)
 
@@ -144,3 +144,19 @@ def get_attendances(event_id:int, db : Session = Depends(get_db)):
     attendances = db.scalars(statement).all()
 
     return attendances
+
+@router.get("/{event_id}/reservations", response_model=list[ReservationResponse])
+def get_reservations(event_id:int, db : Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    statement = select(Reservation).where(Reservation.event_id == event_id)
+
+    reservations = db.scalars(statement).all()
+
+    return reservations
