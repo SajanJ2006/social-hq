@@ -1,6 +1,6 @@
 import './App.css'
-import Brand from './components/Brand'
-
+import Sidebar from './components/Sidebar'
+/* 
 function App() {
   return (
     
@@ -13,6 +13,23 @@ function App() {
       </p>
 
     </main>
+  )
+}
+
+export default App
+*/
+
+function App() {
+  return (
+    <div className = "app-layout">
+
+      <Sidebar />
+
+      <main className = "main-content">
+        <h1>boom</h1>
+        <p>Your nightlife operations, at a glance</p>
+      </main>
+    </div>
   )
 }
 
