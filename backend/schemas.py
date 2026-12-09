@@ -1,6 +1,6 @@
 import datetime
 
-from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, ConfigDict, Field
 from datetime import date
 
 
@@ -132,6 +132,16 @@ class ConversionCreate(BaseModel):
     entry_id: int
     attendance_id: int
 
+#Account Schemas 
+
+class AccountCreate(BaseModel):
+    person_id: int
+    password: str = Field(min_length=8)
+
+
+class AccountUpdate(BaseModel):
+    is_active: bool
+
 #Responses
 class PersonResponse(BaseModel):
     person_id : int
@@ -235,5 +245,11 @@ class ReservationResponse(BaseModel):
 class ConversionResponse(BaseModel):
     entry_id: int
     attendance_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
+class AccountResponse(BaseModel):
+    person_id: int
+    is_active: bool
 
     model_config = ConfigDict(from_attributes=True)

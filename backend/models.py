@@ -162,3 +162,19 @@ class Conversion(Base):
 
     guestlist_entry = relationship("Guestlist")
     attendance = relationship("Attendance")
+
+class UserAccount(Base):
+    __tablename__ = "USER_ACCOUNT"
+
+    person_id = Column(
+        "Person_id",
+        Integer,
+        ForeignKey("PERSON.Person_id"),
+        primary_key=True
+    )
+
+    password_hash = Column(
+        "Password_hash",
+        String(255),
+        nullable=False
+    )
