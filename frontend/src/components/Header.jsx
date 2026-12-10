@@ -1,5 +1,8 @@
-import {ChevronRight, Bell, CircleUserRound} from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import {ChevronRight, Bell, UserRound, LogOut} from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+import { useAuth } from '../context/AuthContext';
+import { ROLES } from '../config/permissions';
 
 const breadcrumbItems = {
     '/': { section: 'Workspace', page: 'Overview'},
@@ -13,10 +16,29 @@ const breadcrumbItems = {
     '/unauthorized': { section: 'Workspace', page: 'Access Denied'}
 }
 
+const roleProfiles = {
+    [ROLES.MANAGER]: {label: 'Manager', className: 'role-manager'},
+    [ROLES.PROMOTER]: {label: 'Promoter', className: 'role-promoter'},
+    [ROLES.DOOR_STAFF]: {label: 'Door Staff', className: 'role-door-staff'},
+}
+
 function Header() {
-    
+
     const location = useLocation();
+
     const breadcrumb = (breadcrumbItems[location.pathname] || { section: 'Workspace', page: 'Unknown'})
+
+    const { user, logout } = useAuth()
+
+    const navigate = useNavigate()
+
+    const roleProfile = roleProfiles[user?.role] || {label: 'Unknown Role', className: 'role-unknown'}
+
+    function handleLogout() {
+        logout()
+        navigate('/login', { replace: true })
+    }
+
     return (
         <header className = "header">
             
@@ -44,24 +66,36 @@ function Header() {
                     <Bell size = {20} />
                 </button>
 
-                <div className = "header-seperator"> </div>
+                <div className = "header-seperator"></div>
 
-                <div className = "header-profile">
+                <div className = {`header-profile ${roleProfile.className}`}>
 
-                    <CircleUserRound size = {28} />
+                    <div className = "profile-avatar">
+                        <UserRound size = {22} />
+                    </div>
 
                     <div className = "profile-information">
 
                         <span className = "profile-name">
-                            Admin
+                            {user?.name}
                         </span>
 
-                        <span className = "profile-name">
-                            Administrator 
+                        <span className = "profile-role">
+                            {roleProfile.label}
                         </span>
                     </div>
 
                 </div>
+
+                <button
+                    className = "logout-button"
+                    type = "button"
+                    onClick = {handleLogout}
+                    aria-label = "Sign Out"
+                    title = "Sign Out"
+                >
+                    <LogOut size = {18} />
+                </button>
 
             </div>
 
