@@ -445,3 +445,68 @@
   color: var(--color-error);
   font-size: 13px;
 }
+
+
+/* Unauthorized Access Page Stuff */
+
+.unauthorized-page {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  text-align: center;
+}
+
+.unauthorized-icon {
+  width: 88px;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 51, 75, 0.12);
+  color: var(--color-red);
+  border-radius: 50%;
+  margin-bottom: 8px;
+}
+
+.unauthorized-code {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--color-red);
+}
+
+.unauthorized-page h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.unauthorized-description {
+  max-width: 400px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+.unauthorized-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 20px;
+  margin-top: 12px;
+  background-color: var(--color-red);
+  color: #ffffff;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.unauthorized-button:hover {
+  background-color: #e62940;
+}
+
