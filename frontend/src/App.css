@@ -164,7 +164,7 @@
 
 .navigation-item:hover {
   background-color: var(--color-surface-hover);
-  color: var(--color-text);
+  color: var(--color-red);
 }
 
 /* Sidebar Footer */
@@ -273,4 +273,166 @@
 .profile-role {
   font-size: 11px;
   color: var(--color-muted);
+}
+
+/* Login Page */
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 24px;
+  background-color: var(--color-background);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.login-brand .brand-name {
+  font-size: 48px;
+}
+
+.login-brand .brand-tagline {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.login-heading {
+  margin-bottom: 28px;
+}
+
+.login-heading h2 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.login-heading p {
+  margin-top: 6px;
+  font-size: 13px;
+  columns: var(--color-muted);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: var(--color-content);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  transition: borer-color 0.15s;
+}
+
+.login-input:focus-within {
+  border-color: var(--color-blue);
+}
+
+.login-input input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background-color: transparent;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.login-input input::placeholder {
+  color: var(--color-muted);
+}
+
+.login-input svg {
+  flex-shrink: 0;
+}
+
+.password-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: none;
+  color: var(--color-muted);
+  padding: 0;
+}
+
+.password-toggle:hover {
+  color: var(--color-texst);
+}
+
+.login-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  margin-top: 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-red);
+  color: #ffffff;
+  font-weight: 700;
+  transition: background-color 0.15s;
+}
+
+.login-button:hover {
+  background-color: #e62940;
+}
+
+.login-footer {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Mobile Device Login */
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 20px;
+    gap: 24px;
+  }
+
+  .login-card {
+    padding: 14px;
+  }
+
+  .login-brand .brand-name {
+    font-size: 40px;
+  }
 }

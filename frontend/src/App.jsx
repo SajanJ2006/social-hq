@@ -10,6 +10,7 @@ import Promoters from './pages/Promoters'
 import Venues from './pages/Venues'
 import Staff from './pages/Staff'
 
+import Login from './pages/Login' 
 /* 
 function App() {
   return (
@@ -77,6 +78,8 @@ function App () {
   return (
     <Routes>
 
+      <Route path = "/login" element = {<Login />} />
+
       <Route path = "/" element = {<Layout />}>
 
         <Route index element = {<Dashboard />} />
@@ -86,6 +89,7 @@ function App () {
         <Route path = "promoters" element = {<Promoters />} />
         <Route path = "venues" element = {<Venues />} />
         <Route path = "staff" element = {<Staff />} />
+        
       
       </Route>
 
