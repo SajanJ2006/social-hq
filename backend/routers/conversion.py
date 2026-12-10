@@ -5,6 +5,7 @@ from sqlalchemy import select
 from models import Conversion, Guestlist, Attendance
 from schemas import ConversionCreate, ConversionResponse
 from database import get_db
+from auth import get_current_user, require_manager
 
 router = APIRouter(
     prefix='/conversion',
@@ -12,68 +13,48 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=ConversionResponse)
-def get_conversions(db : Session = Depends(get_db)):
+def get_conversions(db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
+    if not any(role in current_user["roles"] for role in ["manager", "promoter"]):
+        raise HTTPException(status_code=403, detail="Access denied")
+    
     statement = select(Conversion)
+
+
+    if "manager" not in current_user["roles"]:
+        statement = statement.join(
+            Guestlist,
+            Conversion.entry_id == Guestlist.entry_id
+        ).where(
+            Guestlist.promoter_id == current_user["promoter_id"]
+        )
 
     conversions = db.scalars(statement)
 
     return conversions
 
 @router.get("/{entry_id}/{attendance_id}", response_model=ConversionResponse)
-def get_conversion(entry_id:int, attendance_id:int, db : Session = Depends(get_db)):
-    statement = select(Conversion).where(Conversion.attendance_id == attendance_id, Conversion.entry_id == entry_id)
+def get_conversion(entry_id:int, attendance_id:int, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
+    conversion = db.get(Conversion, (entry_id, attendance_id))
 
-    conversion = db.scalars(statement).first()
+    if conversion is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversion not found"
+        )
+
+    if "manager" not in current_user["roles"]:
+        if "promoter" not in current_user["roles"]:
+            raise HTTPException(status_code=403, detail="Access denied")
+
+        guestlist_entry = db.get(Guestlist, entry_id)
+
+        if guestlist_entry.promoter_id != current_user["promoter_id"]:
+            raise HTTPException(status_code=403, detail="Access denied")
 
     return conversion
 
-@router.put("/", response_model=ConversionResponse)
-def create_conversion(conversion_data=ConversionCreate, db : Session = Depends(get_db)):
-    attendance = db.get(Attendance, conversion_data.attendance_id)
-
-    if attendance is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Attendance record not found"
-        )
-
-    guestlist= db.get(Guestlist, conversion_data.entry_id)
-
-    if guestlist is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Guestlist not found"
-        )
-
-    if(attendance.person_id == guestlist.person_id):
-        try:
-            conversion = Conversion(
-                entry_id = conversion_data.entry_id,
-                attendance_id = conversion_data.attendance_id
-            )
-
-            db.add(conversion)
-
-            db.commit()
-
-            db.refresh(conversion)
-
-            return conversion
-        except Exception:
-            db.rollback()
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to create conversion"
-            )
-    else:
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to create conversion"
-        )
-
-
 @router.delete("/{entry_id}/{attendance_id}")
-def delete_conversion(entry_id:int, attendance_id:int, db : Session =Depends(get_db)):
+def delete_conversion(entry_id:int, attendance_id:int, db : Session =Depends(get_db), current_user : dict = Depends(require_manager)):
     conversion = db.get(Conversion, (entry_id, attendance_id))
 
     if conversion is None:

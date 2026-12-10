@@ -90,7 +90,7 @@ class EventUpdate(BaseModel):
 class GuestlistCreate(BaseModel):
     date_added : date
     status : int
-    promoter_id : int
+    promoter_id : int | None = None
     person_id : int
     event_id : int
 
@@ -118,9 +118,9 @@ class ReservationCreate(BaseModel):
     table_no : int
     venue_id : int
     event_id : int
-    guest_bid : int
-    promoter_bid : int
-    pcompany_bid : int
+    guest_bid : int | None = None
+    promoter_bid : int | None = None
+    pcompany_bid : int | None = None
 
 class ReservationUpdate(BaseModel):
     party_size : int
@@ -144,6 +144,10 @@ class AccountUpdate(BaseModel):
 #Door staff Schema
 class DoorStaffCreate(BaseModel):
     staff_id: int
+
+#Check In schema
+class CheckInRequest(BaseModel):
+    group_size: int = Field(gt=0)
 
 
 #Responses

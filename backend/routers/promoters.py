@@ -5,6 +5,7 @@ from sqlalchemy import select
 from models import Promoter, Guestlist, Reservation
 from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, GuestlistResponse, ReservationResponse
 from database import get_db
+from auth import get_current_user, require_manager, require_promoter, require_door_staff
 
 router = APIRouter(
     prefix='/promoters',
@@ -93,7 +94,7 @@ def get_guestlist(promoter_id:int, db : Session = Depends(get_db)):
     return guestlist
 
 @router.get("/{promoter_id}/reservations", response_model=list[ReservationResponse])
-def get_responses(promoter_id:int, db : Session = Depends(get_db)):
+def get_responses(promoter_id:int, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
     promoter = db.get(Promoter, promoter_id)
 
     if promoter is None:
@@ -101,6 +102,16 @@ def get_responses(promoter_id:int, db : Session = Depends(get_db)):
             status_code=404,
             detail="Promoter not found"
         )
+    
+    if "manager" not in current_user["roles"]:
+        if (
+            "promoter" not in current_user["roles"]
+            or promoter_id != current_user["promoter_id"]
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="You cannot view another promoter's reservations"
+            )
 
     statement = select(Reservation).where(Reservation.promoter_bid == promoter.promoter_id)
 

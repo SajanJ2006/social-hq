@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+import datetime
 
-from models import Guestlist, Conversion
-from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse
+from models import Guestlist, Conversion, Attendance
+from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest
 from database import get_db
+from auth import get_current_user, require_manager, require_manager_or_door_staff,require_promoter
 
 router = APIRouter(
     prefix='/guestlist',
@@ -28,7 +30,7 @@ def get_guestlist(entry_id:int, db : Session = Depends(get_db)):
     return guestlist
 
 @router.put("/{entry_id}", response_model=GuestlistResponse)
-def update_guestlist(entry_id:int, guestlist_data:GuestlistUpdate, db : Session = Depends(get_db)):
+def update_guestlist(entry_id:int, guestlist_data:GuestlistUpdate, db : Session = Depends(get_db), current_user :dict = Depends(get_current_user)):
     guestlist = db.get(Guestlist, entry_id)
 
     if guestlist is None:
@@ -36,6 +38,14 @@ def update_guestlist(entry_id:int, guestlist_data:GuestlistUpdate, db : Session 
             status_code=404,
             detail="Guestlist not found"
         )
+
+    if "manager" not in current_user["roles"]:
+        if "promoter" not in current_user["roles"]:
+            raise HTTPException(status_code=403, detail="Access denied")
+
+        
+        if guestlist.promoter_id != current_user["promoter_id"]:
+            raise HTTPException(status_code=403, detail="You cannot edit this entry")
 
     try:
         guestlist.date_added = guestlist_data.date_added
@@ -56,7 +66,7 @@ def update_guestlist(entry_id:int, guestlist_data:GuestlistUpdate, db : Session 
         )
 
 @router.delete("/{entry_id}")
-def delete_guestlist(entry_id:int, db : Session = Depends(get_db)):
+def delete_guestlist(entry_id:int, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
     guestlist = db.get(Guestlist, entry_id)
 
     if guestlist is None:
@@ -64,6 +74,13 @@ def delete_guestlist(entry_id:int, db : Session = Depends(get_db)):
             status_code=404,
             detail="Guestlist not found"
         )
+
+    if "manager" not in current_user["roles"]:
+        if "promoter" not in current_user["roles"]:
+            raise HTTPException(status_code=403, detail="Access denied")
+
+        if guestlist.promoter_id != current_user["promoter_id"]:
+            raise HTTPException(status_code=403, detail="You cannot delete this entry")
 
     db.delete(guestlist)
 
@@ -86,3 +103,52 @@ def get_conversion(entry_id:int, db : Session = Depends(get_db)):
     conversions = db.scalars(statement).all()
 
     return conversions
+
+@router.post("/{entry_id}/arrive")
+def check_in_guest(entry_id : int, data : CheckInRequest, db : Session = Depends(get_db), current_user : dict = Depends(require_manager_or_door_staff)):
+    entry = db.get(Guestlist, entry_id)
+
+    if entry is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Guestlist entry not found"
+        )
+
+    existing = db.scalar(
+        select(Attendance).where(
+            Attendance.event_id == entry.event_id,
+            Attendance.person_id == entry.person_id
+        )
+    )
+
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="Guest has already been checked in"
+        )
+
+    attendance = Attendance(
+        check_in_time=datetime.now(),
+        group_size=data.group_size,
+        event_id=entry.event_id,
+        person_id=entry.person_id
+    )
+
+    try:
+        db.add(attendance)
+        db.flush()
+
+        conversion = Conversion(
+            entry_id=entry.entry_id,
+            attendance_id=attendance.attendance_id
+        )
+
+        db.add(conversion)
+        db.commit()
+        db.refresh(attendance)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return attendance

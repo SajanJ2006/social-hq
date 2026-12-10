@@ -5,6 +5,7 @@ from sqlalchemy import select
 from models import Venue, VenueTable, Reservation
 from schemas import VenueCreate, VenueResponse, VenueUpdate, VenueTableCreate, VenueTableResponse, ReservationResponse
 from database import get_db
+from auth import get_current_user,require_door_staff,require_manager_or_door_staff,require_manager,require_promoter
 
 router = APIRouter(
   prefix="/venues",
@@ -12,8 +13,17 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=VenueResponse)
-def get_venues(db : Session = Depends(get_db)):
+def get_venues(db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
   statement = select(Venue)
+
+  if not any(
+          role in current_user["roles"]
+          for role in ["manager", "promoter"]
+      ):
+          raise HTTPException(
+              status_code=403,
+              detail="You do not have permission to view venues"
+          )
   
   venues = db.scalars(statement).all()
   
@@ -21,7 +31,7 @@ def get_venues(db : Session = Depends(get_db)):
 
 
 @router.post("/", response_model=VenueResponse)
-def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db)):
+def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db), current_user : dict = Depends(require_manager)):
   try :
     venue = Venue(
       venue_id = venue_data.venue_id,
@@ -46,8 +56,17 @@ def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db)):
     )
 
 @router.get("/{venue_id}", response_model=VenueResponse)
-def get_venue(venue_id:int, db : Session = Depends(get_db)):
+def get_venue(venue_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
   statement = (select(Venue).where(Venue.venue_id == venue_id))
+
+  if not any(
+          role in current_user["roles"]
+          for role in ["manager", "promoter"]
+      ):
+          raise HTTPException(
+              status_code=403,
+              detail="You do not have permission to view venues"
+          )
 
   venue = db.scalars(statement).first()
 
@@ -55,7 +74,7 @@ def get_venue(venue_id:int, db : Session = Depends(get_db)):
 
 
 @router.put("/{venue_id}", response_model=VenueResponse)
-def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(get_db)):
+def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
   venue = db.get(Venue, venue_id)
 
   if venue is None:
@@ -84,7 +103,7 @@ def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(ge
 
 
 @router.post("/{venue_id}/tables", response_model=VenueTableResponse)
-def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session = Depends(get_db)):
+def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
   venue = db.get(Venue, venue_id)
 
   if venue is None:
@@ -109,8 +128,17 @@ def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session
   return venue_table
 
 @router.get("/{venue_id}/tables", response_model=VenueTableResponse)
-def get_tables(venue_id:int, db : Session = Depends(get_db)):
+def get_tables(venue_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
   venue = db.get(Venue, venue_id)
+
+  if not any(
+        role in current_user["roles"]
+        for role in ["manager", "promoter"]
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to view venues"
+        ) 
 
   if venue is None:
     db.rollback()
@@ -126,7 +154,7 @@ def get_tables(venue_id:int, db : Session = Depends(get_db)):
   return tables
 
 @router.get("/{venue_id}/reservations", response_model=list[ReservationResponse])
-def get_reservations(venue_id:int, db : Session = Depends(get_db)):
+def get_reservations(venue_id:int, db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
   venue = db.get(Venue, venue_id)
 
   if venue is None:
