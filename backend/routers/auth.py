@@ -375,3 +375,9 @@ def delete_account(
     return {
         "message": "Account deleted successfully"
     }
+
+@router.post("/logout")
+def logout(current_user: dict = Depends(get_current_user)):
+    return {
+        "message": "Logged out successfully"
+    }
