@@ -133,7 +133,6 @@ class ConversionCreate(BaseModel):
     attendance_id: int
 
 #Account Schemas 
-
 class AccountCreate(BaseModel):
     person_id: int
     password: str = Field(min_length=8)
@@ -141,6 +140,11 @@ class AccountCreate(BaseModel):
 
 class AccountUpdate(BaseModel):
     is_active: bool
+
+#Door staff Schema
+class DoorStaffCreate(BaseModel):
+    staff_id: int
+
 
 #Responses
 class PersonResponse(BaseModel):
@@ -251,5 +255,10 @@ class ConversionResponse(BaseModel):
 class AccountResponse(BaseModel):
     person_id: int
     is_active: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+class DoorStaffResponse(BaseModel):
+    staff_id: int
 
     model_config = ConfigDict(from_attributes=True)

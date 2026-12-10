@@ -178,3 +178,15 @@ class UserAccount(Base):
         String(255),
         nullable=False
     )
+
+class DoorStaff(Base):
+    __tablename__ = "DOOR_STAFF"
+
+    staff_id = Column(
+        "Staff_id",
+        Integer,
+        ForeignKey("STAFF.Staff_id"),
+        primary_key=True
+    )
+
+    staff = relationship("Staff")
