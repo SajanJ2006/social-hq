@@ -436,3 +436,12 @@
     font-size: 40px;
   }
 }
+
+.login-error {
+  padding: 12px;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background-color: rgba(255, 51, 75, 0.08);
+  color: var(--color-error);
+  font-size: 13px;
+}

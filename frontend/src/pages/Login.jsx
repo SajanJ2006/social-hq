@@ -1,14 +1,36 @@
 import { useState } from 'react'
-import { Mail, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Brand from '../components/Brand'
 
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+
 function Login () {
+
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
+    const [error, setError] = useState('')
+    const { login } = useAuth()
+    const navigate = useNavigate()
 
     function handleSubmit(event) {
+
         event.preventDefault()
+
+        setError('')
+
+        const success = login(email, password)
+        
+
+        if (success) {
+
+            navigate('/', { replace: true })
+
+        } else {
+
+            setError('ERROR INVALID LOGIN CREDENTIALS')
+        }
     }
 
     return (
@@ -18,13 +40,13 @@ function Login () {
 
                 <Brand />
 
-                <p classname = "brand-Tagline">
+                <p className = "brand-Tagline">
                     Nightlife, Under Control.
                 </p>
 
             </div>
 
-            <div classname = "login-card">
+            <div className = "login-card">
 
                 <div className = "login-heading">
                     <h2> Welcome Back,</h2>
@@ -63,7 +85,7 @@ function Login () {
 
                         <div className = "login-input">
 
-                            <Mail size = {18} />
+                            <Lock size = {18} />
 
                             <input 
                                 id = "password"
@@ -71,7 +93,7 @@ function Login () {
                                 placeholder = 'Enter your password'
                                 value = {password}
                                 onChange = {(event) => setPassword(event.target.value)}
-                                autoComplete = 'current password'
+                                autoComplete = 'current-password'
                                 required
                             />
 
@@ -82,11 +104,18 @@ function Login () {
                                 aria-label = {showPassword ? 'Hide Password' : 'Show Password'}
                             >
                                 {showPassword ? <EyeOff size = {18} /> : <Eye size = {18} /> }
-                            </button>
-                        </div>
-                    </div>
 
-                    <button type = "submit" classname = "login-button">
+                            </button>
+
+                        </div>
+
+                    </div>
+                    {error && (
+                        <p className = "login-error" role = "alert">
+                            {error}
+                        </p>
+                    )}
+                    <button type = "submit" className = "login-button">
                         Sign In 
                         <ArrowRight size = {18} />
                     </button>

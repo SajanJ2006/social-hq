@@ -11,6 +11,7 @@ import Venues from './pages/Venues'
 import Staff from './pages/Staff'
 
 import Login from './pages/Login' 
+import ProtectedRoute from './components/ProtectedRoute'
 /* 
 function App() {
   return (
@@ -80,17 +81,21 @@ function App () {
 
       <Route path = "/login" element = {<Login />} />
 
-      <Route path = "/" element = {<Layout />}>
-
-        <Route index element = {<Dashboard />} />
-        <Route path = "events" element = {<Events />} />
-        <Route path = "guestlists" element = {<Guestlists />} />
-        <Route path = "guests" element = {<Guests />} />
-        <Route path = "promoters" element = {<Promoters />} />
-        <Route path = "venues" element = {<Venues />} />
-        <Route path = "staff" element = {<Staff />} />
-        
+      <Route element = {<ProtectedRoute/>}>
       
+        <Route path = "/" element = {<Layout />}>
+
+          <Route index element = {<Dashboard />} />
+          <Route path = "events" element = {<Events />} />
+          <Route path = "guestlists" element = {<Guestlists />} />
+          <Route path = "guests" element = {<Guests />} />
+          <Route path = "promoters" element = {<Promoters />} />
+          <Route path = "venues" element = {<Venues />} />
+          <Route path = "staff" element = {<Staff />} />
+
+
+        </Route>
+
       </Route>
 
     </Routes>
