@@ -8,7 +8,9 @@ const breadcrumbItems = {
     '/guests': { section: 'Management', page: 'Guests'},
     '/promoters': { section: 'Management', page: 'Promoters'},
     '/venues': { section: 'Management', page: 'Venues'},
-    '/staff': { section: 'Management', page: 'Staff'}
+    '/staff': { section: 'Management', page: 'Staff'},
+    '/check-in': { section: 'Workspace', page: 'Check-in'},
+    '/unauthorized': { section: 'Workspace', page: 'Access Denied'}
 }
 
 function Header() {

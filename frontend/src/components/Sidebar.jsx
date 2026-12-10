@@ -1,30 +1,32 @@
 import { NavLink } from 'react-router-dom'
-import {
-    LayoutDashboard,
-    CalendarDays,
-    ClipboardList,
-    Users,
-    Megaphone,
-    Building2,
-    Contact
-} from 'lucide-react'
+import { LayoutDashboard, CalendarDays, ClipboardList, Users, Megaphone, Building2, Contact, ScanLine } from 'lucide-react'
 
 import Brand from './Brand'
+import { useAuth } from '../context/AuthContext'
+import { PERMISSIONS } from '../config/permissions'
 
 const workspaceItems = [
-    {name: 'Overview', path: '/', icon: LayoutDashboard},
-    {name: 'Events', path: '/events', icon: CalendarDays},
-    {name: 'Guestlists', path: '/guestlists', icon: ClipboardList}
+    {name: 'Overview', path: '/', icon: LayoutDashboard, allowedRoles: PERMISSIONS.OVERVIEW},
+    {name: 'Events', path: '/events', icon: CalendarDays, allowedRoles: PERMISSIONS.EVENTS},
+    {name: 'Guestlists', path: '/guestlists', icon: ClipboardList, allowedRoles: PERMISSIONS.GUESTLISTS},
+    {name: 'Check-in', path: '/check-in', icon: ScanLine, allowedRoles: PERMISSIONS.CHECK_IN}
 ]
 
 const managementItems = [
-    {name: 'Guests', path: '/guests', icon: Users},
-    {name: 'Promoters', path: '/promoters', icon: Megaphone},
-    {name: 'Venues', path: '/venues', icon: Building2},
-    {name: 'Staff', path: '/staff', icon: Contact}
+    {name: 'Guests', path: '/guests', icon: Users, allowedRoles: PERMISSIONS.GUESTS},
+    {name: 'Promoters', path: '/promoters', icon: Megaphone, allowedRoles: PERMISSIONS.PROMOTERS},
+    {name: 'Venues', path: '/venues', icon: Building2, allowedRoles: PERMISSIONS.VENUES},
+    {name: 'Staff', path: '/staff', icon: Contact, allowedRoles: PERMISSIONS.STAFF}
 ]
 
 function Sidebar() {
+
+    const { user } = useAuth()
+
+    const visibleWorkspaceItems = workspaceItems.filter((item) => item.allowedRoles.includes(user?.role))
+
+    const visibleManagementItems = managementItems.filter((item) => item.allowedRoles.includes(user?.role))
+
     return (
         <aside className = "sidebar">
 
@@ -36,13 +38,15 @@ function Sidebar() {
 
             <nav className = "sidebar-navigation">
 
-                <div className = "navigation-section">
+                {visibleWorkspaceItems.length > 0 && (
+
+                    <div className = "navigation-section">
 
                     <p className = "navigation-label">
                         WORKSPACE
                     </p>
 
-                    {workspaceItems.map((item) => (
+                    {visibleWorkspaceItems.map((item) => (
 
                         <NavLink
                             key = {item.path}
@@ -51,19 +55,25 @@ function Sidebar() {
                             className = "navigation-item"
                         >
                             <item.icon size = {20} />
+                        
                             <span> {item.name} </span>
+                        
                         </NavLink>
+                    
                     ))}
 
                 </div>
 
-                <div className = "navigation-section">
+                )}
+
+                {visibleManagementItems.length > 0 && (
+                    <div className = "navigation-section">
 
                     <p className = "navigation-label">
                         MANAGEMENT
                     </p>
 
-                    {managementItems.map((item) => (
+                    {visibleManagementItems.map((item) => (
                         
                         <NavLink
                             key = {item.path}
@@ -72,11 +82,16 @@ function Sidebar() {
                             className = "navigation-item"
                         >
                             <item.icon size = {20} />
+                        
                             <span> {item.name} </span>
+                        
                         </NavLink>
+
                     ))}
 
                 </div>
+
+                )}
 
             </nav>
 
