@@ -1,4 +1,4 @@
-import { Inbox } from "lucide-react";
+import EmptyState from "./EmptyState"
 
 function DataTable({ columns, rows, rowKey = "id", emptyMessage = "No records found", emptyDescription = "There are no records to display." }) {
     return (
@@ -35,12 +35,10 @@ function DataTable({ columns, rows, rowKey = "id", emptyMessage = "No records fo
 
                             <td colSpan = {columns.length}>
 
-                                <div className = "table-empty-state">
-
-                                    <Inbox size = {36} />
-                                    <h3>{emptyMessage}</h3>
-                                    <p>{emptyDescription}</p>
-                                </div>
+                                <EmptyState
+                                title = {emptyMessage}
+                                description = {emptyDescription}
+                                />
                             </td>
                         </tr>
                     )}
