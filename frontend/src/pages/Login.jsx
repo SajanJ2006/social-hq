@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Brand from '../components/Brand'
 
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { homePath } from '../api/auth'
 
 function Login () {
 
@@ -11,25 +12,25 @@ function Login () {
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [error, setError] = useState('')
+    const [submitting, setSubmitting] = useState(false)
+    const inFlight = useRef(false)
     const { login } = useAuth()
     const navigate = useNavigate()
 
-    function handleSubmit(event) {
-
+    async function handleSubmit(event) {
         event.preventDefault()
-
+        if (inFlight.current) return
+        inFlight.current = true
+        setSubmitting(true)
         setError('')
-
-        const success = login(email, password)
-        
-
-        if (success) {
-
-            navigate('/', { replace: true })
-
-        } else {
-
-            setError('ERROR INVALID LOGIN CREDENTIALS')
+        try {
+            const user = await login(email, password)
+            if (user) navigate(homePath(user), { replace: true })
+        } catch (failure) {
+            setError(failure.message)
+        } finally {
+            inFlight.current = false
+            setSubmitting(false)
         }
     }
 
@@ -53,7 +54,7 @@ function Login () {
                     <p>Sign in to your SOCIAL HQ account.</p>
                 </div>
 
-                <form className = "login-form" onSubmit={handleSubmit}>
+                <form className = "login-form" onSubmit={handleSubmit} aria-busy={submitting}>
 
                     <div className = "form-group">
 
@@ -72,6 +73,7 @@ function Login () {
                                 value = {email}
                                 onChange = {(event) => setEmail(event.target.value)}
                                 autoComplete = 'username'
+                                disabled={submitting}
                                 required
                             />
                         </div>
@@ -94,6 +96,7 @@ function Login () {
                                 value = {password}
                                 onChange = {(event) => setPassword(event.target.value)}
                                 autoComplete = 'current-password'
+                                disabled={submitting}
                                 required
                             />
 
@@ -115,8 +118,8 @@ function Login () {
                             {error}
                         </p>
                     )}
-                    <button type = "submit" className = "login-button">
-                        Sign In 
+                    <button type = "submit" className = "login-button" disabled={submitting}>
+                        {submitting ? 'Signing in…' : 'Sign In'}
                         <ArrowRight size = {18} />
                     </button>
                 </form>

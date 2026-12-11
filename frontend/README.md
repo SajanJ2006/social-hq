@@ -14,3 +14,25 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## API sign-in integration
+
+Sign-in now calls `POST /auth/login`; demoUsers.js is no longer used for authentication. Sajan's layout and dashboard remain unchanged. Dashboard values are still demo data, not live database analytics.
+
+From this folder:
+
+```sh
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Set `BACKEND_URL` in frontend/.env to the reachable **API server** address (default http://127.0.0.1:8000). Do not put MySQL credentials here. The browser calls /api/auth/login and Vite forwards it to /auth/login. Restart Vite after changing configuration. A remote MySQL database alone is insufficient: a reachable backend must connect to it.
+
+The existing account must have a PERSON row, USER_ACCOUNT credentials, and an application role. There is no signup or automatic account creation. A failed login preserves the entered fields and displays the API error. Network/server errors are distinct from invalid credentials. Submissions are disabled while waiting, with a 15-second timeout and no automatic retry.
+
+The JWT is held in memory, not browser storage. This preserves the existing UI behavior: refreshing the page requires signing in again. Sign Out clears the in-memory session; the backend's stateless JWT is not revoked. `useAuth().request(path, options)` attaches the token for protected JSON API calls and clears the session after a 401 response. All returned roles are used for navigation permissions. The existing manager/promoter/door-staff order determines the header's display role. Managers/promoters land on Overview; door staff land on Check-in.
+
+Checks: `npm test`, `npm run lint`, `npm run build`. Tests simulate HTTP responses and exercise the real form/context/routing. Actual database verification requires Sachit's API, its configured database, and a known valid account.
+
+For deployment, Vite's development proxy does not ship with the build. Configure the host to forward /api/* to the API (stripping /api), or set VITE_API_BASE_URL to the full API address before building and allow your frontend origin in backend CORS. Only connect credentials to a trusted API; use HTTPS outside a trusted local development environment.

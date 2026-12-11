@@ -23,9 +23,9 @@ function Sidebar({ isOpen, onClose }) {
 
     const { user } = useAuth()
 
-    const visibleWorkspaceItems = workspaceItems.filter((item) => item.allowedRoles.includes(user?.role))
+    const visibleWorkspaceItems = workspaceItems.filter((item) => user?.roles.some(role => item.allowedRoles.includes(role)))
 
-    const visibleManagementItems = managementItems.filter((item) => item.allowedRoles.includes(user?.role))
+    const visibleManagementItems = managementItems.filter((item) => user?.roles.some(role => item.allowedRoles.includes(role)))
 
     return (
         <aside 

@@ -8,7 +8,7 @@ function RoleRoute({ allowedRoles }) {
         return <Navigate to = "/login" replace />
     }
 
-    if (!allowedRoles.includes(user.role)) {
+    if (!user.roles.some(role => allowedRoles.includes(role))) {
         return <Navigate to = "/unauthorized" replace />
     }
 

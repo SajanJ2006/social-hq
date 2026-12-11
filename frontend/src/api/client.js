@@ -1,0 +1,44 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export async function apiRequest(path, { method = 'GET', body, token } = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      let message = 'The server could not complete the request. Please try again later.';
+      if (response.status < 500 && typeof data?.detail === 'string') message = data.detail;
+      else if (response.status === 422) message = 'Please check your email and password.';
+      else if (response.status === 404) message = 'The sign-in endpoint is not available. Check the backend address.';
+      else if (response.status === 502 || response.status === 503 || response.status === 504) message = 'The backend is unavailable. Check that the API server is running and reachable.';
+      throw new ApiError(message, response.status);
+    }
+    if (data === null) throw new ApiError('The server returned an unexpected response. Check the backend address.');
+    return data;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(error.name === 'AbortError'
+      ? 'The request timed out. Check your connection and try again.'
+      : 'Could not reach the backend. Check your connection and the API server address.');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
