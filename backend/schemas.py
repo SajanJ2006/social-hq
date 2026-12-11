@@ -1,7 +1,6 @@
-import datetime
 
 from pydantic import BaseModel, EmailStr, ConfigDict, Field
-from datetime import date
+from datetime import date, datetime
 
 
 # Guest Schemas
@@ -42,14 +41,14 @@ class VenueUpdate(BaseModel):
 
 # Venue Table Schemas
 class VenueTableCreate(BaseModel):
-    table_no = int
-    section = int
-    seats = int
+    table_no : int
+    section : int
+    seats : int
 
 class VenueTableResponse(BaseModel):
-    table_no = int
-    section = int
-    seats = int
+    table_no : int
+    section : int
+    seats : int
 
 # Staff Schemas
 class StaffCreate(BaseModel):

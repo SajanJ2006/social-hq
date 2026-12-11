@@ -5,7 +5,7 @@ from sqlalchemy import select
 from models import Attendance, Guest, Event, Conversion, Guestlist
 from schemas import AttendanceCreate, AttendanceResponse, AttendanceUpdate, ConversionResponse
 from database import get_db
-from auth import get_current_user, require_manager, require_promoter
+from routers.auth import get_current_user, require_manager, require_promoter
 
 router = APIRouter(
     prefix='/attendance',

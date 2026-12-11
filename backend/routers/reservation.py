@@ -5,7 +5,7 @@ from sqlalchemy import select
 from models import Reservation, Event, VenueTable
 from schemas import ReservationCreate, ReservationUpdate, ReservationResponse
 from database import get_db
-from auth import get_current_user, require_manager, require_promoter, require_manager_or_door_staff, require_door_staff
+from routers.auth import get_current_user, require_manager, require_promoter, require_manager_or_door_staff, require_door_staff
 
 router = APIRouter(
     prefix='/reservations',

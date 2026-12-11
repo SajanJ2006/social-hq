@@ -1,10 +1,26 @@
-from fastapi import FastAPI, Depends
-from database import get_db
-import MySQLdb
+import os
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from routers import guests, guestlist, events, venues, reservation, attendance, promoters, conversion, auth
 
 app = FastAPI()
+
+# Vite's default local origins; deployment origins can be explicitly configured.
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 app.include_router(guests.router)
 app.include_router(events.router)

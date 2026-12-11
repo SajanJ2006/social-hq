@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -34,7 +34,7 @@ class Promoter(Base):
     __tablename__ = "PROMOTER"
 
     promoter_id = Column("Promoter_id", Integer, primary_key=True, autoincrement=True)
-    person_id = Column("Person_id", Integer, ForeignKey("PERSON.person_id"))
+    person_id = Column("Person_id", Integer, ForeignKey("PERSON.Person_id"))
 
     alias = Column("Alias", String(50))
 
@@ -72,7 +72,7 @@ class Admin(Base):
     staff = relationship("Staff")
 
 class Event(Base):
-    __tablename__ = "Event"
+    __tablename__ = "EVENT"
 
     event_id = Column("Event_id", Integer, primary_key=True, autoincrement=True)
     event_name = Column("Event_name", String(50))
@@ -87,7 +87,7 @@ class Event(Base):
 class VenueTable(Base):
     __tablename__ = "VENUE_TABLE"
 
-    venue_id = Column("Venue_id", Integer, primary_key=True, ForeignKey=("VENUE.Venue_id"))
+    venue_id = Column("Venue_id", Integer, ForeignKey("VENUE.Venue_id"), primary_key=True)
     table_no = Column("Table_no", Integer, primary_key=True)
     section = Column("Section", Integer)
     seats = Column("Seats", Integer)
@@ -102,12 +102,12 @@ class Guestlist(Base):
     status = Column("Status", Integer)
     promoter_id = Column("Promoter_id", Integer, ForeignKey("PROMOTER.Promoter_id"))
     person_id = Column("Person_id", Integer, ForeignKey("GUEST.Person_id"))
-    event_id = Column("Event_id", Integer, ForeignKey("EVENT.event_id"))
+    event_id = Column("Event_id", Integer, ForeignKey("EVENT.Event_id"))
 
     event = relationship("Event", back_populates="guestlist")
     guest = relationship("Guest")
     promoter = relationship("Promoter")
-    conversions = relationship("Conversion")
+    conversions = relationship("Conversion", back_populates="guestlist_entry")
 
 class Attendance(Base):
     __tablename__ = "ATTENDANCE"
@@ -120,7 +120,7 @@ class Attendance(Base):
 
     event = relationship("Event", back_populates="attendance")
     guest = relationship("Guest", back_populates="attendance")
-    conversions = relationship("Conversion")
+    conversions = relationship("Conversion", back_populates="attendance")
 
 class Reservation(Base):
     __tablename__ = "RESERVATION"
@@ -160,8 +160,8 @@ class Conversion(Base):
         primary_key=True
     )
 
-    guestlist_entry = relationship("Guestlist")
-    attendance = relationship("Attendance")
+    guestlist_entry = relationship("Guestlist", back_populates="conversions")
+    attendance = relationship("Attendance", back_populates="conversions")
 
 class UserAccount(Base):
     __tablename__ = "USER_ACCOUNT"
@@ -174,10 +174,12 @@ class UserAccount(Base):
     )
 
     password_hash = Column(
-        "Password_hash",
+        "Pass_hash",
         String(255),
         nullable=False
     )
+
+    is_active = Column("Is_active", Boolean, nullable=False, default=True, server_default="1")
 
 class DoorStaff(Base):
     __tablename__ = "DOOR_STAFF"

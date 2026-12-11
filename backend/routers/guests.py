@@ -5,7 +5,7 @@ from sqlalchemy import select
 from models import Person, Guest, Attendance, Reservation, Conversion, Guestlist
 from schemas import GuestCreate, GuestUpdate, GuestResponse, AttendanceResponse, ReservationResponse
 from database import get_db
-from auth import get_current_user, require_manager, require_door_staff, require_manager_or_door_staff, require_promoter
+from routers.auth import get_current_user, require_manager, require_door_staff, require_manager_or_door_staff, require_promoter
 
 
 router = APIRouter(

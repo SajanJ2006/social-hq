@@ -4,5 +4,5 @@ sqlalchemy
 mysqlclient
 python-dotenv
 pydantic[email]
-pwdlib[argon2]
+pwdlib[argon2]>=0.4.1
 pyjwt

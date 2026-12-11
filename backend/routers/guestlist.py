@@ -6,7 +6,7 @@ import datetime
 from models import Guestlist, Conversion, Attendance
 from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest
 from database import get_db
-from auth import get_current_user, require_manager, require_manager_or_door_staff,require_promoter
+from routers.auth import get_current_user, require_manager, require_manager_or_door_staff,require_promoter
 
 router = APIRouter(
     prefix='/guestlist',

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from models import Guest, Promoter, Venue, Event, Guestlist, Attendance, Conversion
-from auth import require_manager
+from routers.auth import require_manager
 
 router = APIRouter(
     prefix="/analytics",

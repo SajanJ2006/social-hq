@@ -5,8 +5,9 @@ from dotenv import load_dotenv
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from pwdlib import PasswordHash
+from pwdlib.exceptions import UnknownHashError, HashVerificationError
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,14 +32,23 @@ if not SECRET_KEY:
 bearer = HTTPBearer()
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=1)
+    password: str = Field(min_length=1)
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def trim_email(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 def hash_password(password: str):
     return password_hash.hash(password)
 
 def verify_password(password: str, hashed_password: str):
-    return password_hash.verify(password, hashed_password)
+    try:
+        return password_hash.verify(password, hashed_password)
+    except (UnknownHashError, HashVerificationError):
+        # An unusable stored hash must never authenticate or crash the login route.
+        return False
 
 
 
@@ -101,7 +111,7 @@ def get_user_details(person_id: int, db: Session):
         .where(Staff.person_id == person_id)
     )
 
-    staff_id = manager_staff_id or door_staff_id
+    staff_id = manager_staff_id if manager_staff_id is not None else door_staff_id
 
     return {
         "person_id": person_id,
@@ -183,12 +193,13 @@ def get_current_user(
         payload = jwt.decode(
             token,
             SECRET_KEY,
-            algorithms=[ALGORITHM]
+            algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub"]}
         )
 
         person_id = int(payload["sub"])
 
-    except (jwt.InvalidTokenError, ValueError, KeyError):
+    except (jwt.InvalidTokenError, ValueError, KeyError, TypeError):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token",
