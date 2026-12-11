@@ -110,7 +110,7 @@ function EventPerformanceChart() {
 
                         <XAxis 
                             dateKey = "date"
-                            stoke = "a1a1aa"
+                            stoke = "#a1a1aa"
                             fontSize = {12}
                             tickLine = {false}
                             axisLine = {false}
@@ -118,7 +118,7 @@ function EventPerformanceChart() {
                         />
 
                         <YAxis 
-                            stroke = "a1a1aa"
+                            stroke = "#a1a1aa"
                             fontSize = {12}
                             tickLine = {false}
                             axisLine = {false}
@@ -126,7 +126,7 @@ function EventPerformanceChart() {
                         />
 
                         <Tooltip 
-                            cursor = {{ fill: "rgba(255, 255, 255, 0.04)"}}
+                            cursor = {{ fill: "rgba(255, 255, 255, 0.04)", stroke: "none"}}
                             contentStyle ={{
                             backgroundColor: "#141416",
                             border: "1px solid #29292e",

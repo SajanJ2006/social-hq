@@ -1197,6 +1197,8 @@
   width: 100%;
   min-width: 0;
   height: 280px;
+  min-height: 280px;
+  flex: 1;
 }
 
 .analytics-summary {
@@ -1254,6 +1256,7 @@
 
   .event-chart {
       height: 220px;
+      min-height: 220px;
   }
 
   .analytics-summary {
@@ -1276,4 +1279,219 @@
       grid-template-columns: 1fr;
   }
 
+}
+
+/* Top Promoters Leaderboard */
+
+.top-promoters-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.promoters-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.promoters-trophy {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-yellow);
+  background-color: rgba(255, 210, 48, 0.12);
+  border-radius: var(--radius-md);
+}
+
+.top-promoters-card .analytics-select {
+  width: 100%;
+}
+
+.promoter-rankings {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.promoter-ranking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.promoter-ranking:first-child {
+  padding-top: 0;
+}
+
+.promoter-ranking:last-child {
+  border-bottom: none;
+}
+
+.rank-gold {
+  --rank-color: var(--color-yellow);
+}
+
+.rank-blue {
+  --rank-color: var(--color-blue);
+}
+
+.rank-red {
+  --rank-color: var(--color-red);
+}
+
+.rank-default {
+  --rank-color: var(--color-muted);
+}
+
+.promoter-rank-number {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--rank-color);
+}
+
+.promoter-avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--color-border);
+  color: var(--rank-color);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.promoter-ranking-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.promoter-ranking-info h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promoter-ranking-info span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.promoter-progress-track {
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  background-color: var(--color-border);
+  border-radius: 20px;
+}
+
+.promoter-progress-fill {
+  height: 100%;
+  background-color: var(--rank-color);
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+.promoter-ranking-value {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.promoter-ranking-value strong {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--rank-color);
+}
+
+.promoter-ranking-value span {
+  font-size: 10px;
+  color: var(--color-muted);
+}
+
+.promoters-card-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-blue);
+  transition: color 0.15s ease;
+}
+
+.promoters-card-link:hover {
+  color: var(--color-text);
+}
+
+/* Dashboard Analytics Layout */
+
+.dashboard-analytics-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.dashboard-analytics-grid > * {
+  min-width: 0;
+}
+
+@media (max-width: 1200px) {
+  .dashboard-analytics-grid {
+      grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-analytics-grid {
+      gap: 16px;
+  }
+
+  .top-promoters-card {
+      padding: 16px;
+      gap: 16px;
+  }
+
+  .promoter-ranking {
+      gap: 10px;
+      padding: 14px 0;
+  }
+
+  .promoter-avatar {
+      width: 32px;
+      height: 32px;
+  }
+
+  .promoter-ranking-value strong {
+      font-size: 20px;
+  }
+
+  .promoter-ranking-info h3 {
+      font-size: 12px;
+  }
 }

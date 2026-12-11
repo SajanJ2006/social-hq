@@ -3,6 +3,7 @@ import StatCard from "../components/StatCard"
 import NextEventCard from "../components/NextEventCard"
 import { Users, CalendarDays, Megaphone, Building2} from 'lucide-react'
 import EventPerformanceChart from "../components/EventPerformanceChart"
+import TopPromotersCard from "../components/TopPromotersCard"
 
 function Dashboard () {
     return (
@@ -53,7 +54,15 @@ function Dashboard () {
                 color = "blue"
             />
             </div>
-            <EventPerformanceChart/>
+            
+            <div className = "dashboard-analytics-grid">
+                
+                <EventPerformanceChart />
+                
+                <TopPromotersCard />
+            
+            </div>
+            
             
         </div>
     )
