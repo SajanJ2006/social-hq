@@ -1,5 +1,7 @@
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import StatusBadge from "./StatusBadge";
+import DataTable from "./DataTable";
 
 const upcomingEvents = [
     {
@@ -40,6 +42,56 @@ const upcomingEvents = [
     }
 ]
 
+const columns = [
+    {
+        key: "name",
+        label: "Event",
+        render: (event) => (
+            <div classame = "table-primary-cell">
+                <strong>(event.name)</strong>
+                <span>{event.genre}</span>
+            </div>
+        )
+    },
+    {
+        key: "date",
+        label: "Date"
+    },
+    {
+        key: "venue",
+        label: "Venue"
+    },
+    {
+        key: "registrations",
+        label: "Registered",
+        render: (event) => (
+            <strong>
+                {event.registrations.toLocaleString()}
+            </strong>
+        )
+    },
+    {
+        key: "status",
+        label: "Status",
+        render: (event) => (
+            <StatusBadge status={event.status} />
+        )
+    },
+    {
+        key: "actions",
+        label: "",
+        render: (event) => (
+            <Link
+                to = "/events"
+                className = "table-action-button"
+                aria-label = {`Manage ${event.name}`}
+            >
+                <ChevronRight size={18} />
+            </Link>
+        )
+    }
+]
+
 function UpcomingEventsTable() {
     return (
         <div className = "upcoming-events-card">
@@ -62,65 +114,12 @@ function UpcomingEventsTable() {
                 </Link>
             </div>
 
-            <div className = "table-container">
-
-                <table className = "data-table">
-
-                    <thead>
-                        <tr>
-                            <th>Event</th>
-                            <th>Date</th>
-                            <th>Venue</th>
-                            <th>Registered</th>
-                            <th>Status</th>
-                            <th aria-label = "Actions"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-
-                        {upcomingEvents.map((event) => (
-
-                            <tr key = {event.id}>
-                                <td>
-                                    <div className = "table-primary-cell">
-                                        <strong>{event.name}</strong>
-                                        <span>{event.genre}</span>
-                                    </div>
-                                </td>
-
-                                <td>{event.date}</td>
-                                <td>{event.venue}</td>
-                                <td>
-                                    <strong>
-                                        {event.registrations.toLocaleString()}
-                                    </strong>
-                                </td>
-
-                                <td>
-                                    <span className = { `status-badge status-${event.status}`}>
-                                        <span className = "status-dot" />
-                                        {event.status}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <Link
-                                        to = "/events"
-                                        className = "table-action-button"
-                                        aria-label = {`Manage ${event.name}`}
-                                    >
-                                        <ChevronRight size = {18} />
-                                    </Link>
-                                </td>
-                                
-                            </tr>
-                        ))}
-
-                    </tbody>
-
-                </table>
-
-            </div>
+            <DataTable
+                columns = {columns}
+                rows = {upcomingEvents}
+                emptyMessage = "No upcoming events"
+                emptyDescription = "Scheduled events will appear here."
+            />
 
         </div>
     )
