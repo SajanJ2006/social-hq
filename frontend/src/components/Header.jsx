@@ -1,4 +1,4 @@
-import {ChevronRight, Bell, UserRound, LogOut} from 'lucide-react'
+import {ChevronRight, Bell, UserRound, LogOut, Menu } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../context/AuthContext';
@@ -22,7 +22,7 @@ const roleProfiles = {
     [ROLES.DOOR_STAFF]: {label: 'Door Staff', className: 'role-door-staff'},
 }
 
-function Header() {
+function Header({ onMenuClick, isMenuOpen }) {
 
     const location = useLocation();
 
@@ -41,6 +41,21 @@ function Header() {
 
     return (
         <header className = "header">
+
+            <button 
+                className = "mobile-menu-button"
+                type = "button"
+                onClick = {onMenuClick}
+                aria-label = "Open Navigation"
+                aria-expanded = {isMenuOpen}
+                aria-controls = "application-sidebar"
+            >
+                <Menu size = {24} />
+            </button>
+
+            <span className = "mobile-brand">
+                SOCIAL <span>HQ</span>
+            </span>
             
             <div className = "header-breadcrumbs">
 

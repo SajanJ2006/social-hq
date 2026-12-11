@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, CalendarDays, ClipboardList, Users, Megaphone, Building2, Contact, ScanLine } from 'lucide-react'
+import { LayoutDashboard, CalendarDays, ClipboardList, Users, Megaphone, Building2, Contact, ScanLine, X } from 'lucide-react'
 
 import Brand from './Brand'
 import { useAuth } from '../context/AuthContext'
@@ -19,7 +19,7 @@ const managementItems = [
     {name: 'Staff', path: '/staff', icon: Contact, allowedRoles: PERMISSIONS.STAFF}
 ]
 
-function Sidebar() {
+function Sidebar({ isOpen, onClose }) {
 
     const { user } = useAuth()
 
@@ -28,9 +28,21 @@ function Sidebar() {
     const visibleManagementItems = managementItems.filter((item) => item.allowedRoles.includes(user?.role))
 
     return (
-        <aside className = "sidebar">
+        <aside 
+            id = "application-sidebar"
+            className = {`sidebar ${isOpen ? 'sidebar-open' : ''}`}
+        >
 
             <div className = "sidebar-brand">
+
+                <button
+                    className = "sidebar-close-button"
+                    type = "button"
+                    onClick = {onClose}
+                    aria-label = 'Close Navigation'
+                >
+                    <X size = {22} />
+                </button>
 
                 <Brand />
 
@@ -53,6 +65,7 @@ function Sidebar() {
                             to = {item.path}
                             end = {item.path === '/'}
                             className = "navigation-item"
+                            onClick = {onClose}
                         >
                             <item.icon size = {20} />
                         
@@ -80,6 +93,8 @@ function Sidebar() {
                             to = {item.path}
                             end = {item.path === '/'}
                             className = "navigation-item"
+                            onClick = {onClose}
+
                         >
                             <item.icon size = {20} />
                         
