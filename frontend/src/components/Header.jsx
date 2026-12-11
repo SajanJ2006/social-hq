@@ -41,7 +41,7 @@ function Header({ onMenuClick, isMenuOpen }) {
 
     return (
         <header className = "header">
-
+            <div className = "mobile-header">
             <button 
                 className = "mobile-menu-button"
                 type = "button"
@@ -56,20 +56,22 @@ function Header({ onMenuClick, isMenuOpen }) {
             <span className = "mobile-brand">
                 SOCIAL <span>HQ</span>
             </span>
-            
-            <div className = "header-breadcrumbs">
+        
+        </div>
+        
+        <div className = "header-breadcrumbs">
 
-                <span className = "breadcrumb-section">
-                    {breadcrumb.section}
-                </span>
+            <span className = "breadcrumb-section">
+                {breadcrumb.section}
+            </span>
 
-                <ChevronRight size = {16} />
+            <ChevronRight size = {16} />
+    
+            <span className = "breadcrumb-current">                    
+                {breadcrumb.page}
+            </span>
 
-                <span className = "breadcrumb-current">
-                    {breadcrumb.page}
-                </span>
-
-            </div>
+        </div>
 
             <div className = "header-actions">
 
@@ -81,7 +83,7 @@ function Header({ onMenuClick, isMenuOpen }) {
                     <Bell size = {20} />
                 </button>
 
-                <div className = "header-seperator"></div>
+                <div className = "header-separator"></div>
 
                 <div className = {`header-profile ${roleProfile.className}`}>
 

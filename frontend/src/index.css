@@ -7,16 +7,19 @@
   --color-surface: #141416;
   --color-surface-hover: #202024;
   --color-border: #29292e;
+  
+  
 
   /* Branding Colors */
   --color-red: #ff334b;
   --color-blue: #397bff;
   --color-yellow: #ffd230;
   
-  /* Text Colros */
+  /* Text Colors */
   --color-text: #f5f5f7;
+  --color-text-soft: #d1d1d8;
   --color-text-secondary: #ffd230;
-  --color-muted: #85858f;
+  --color-muted: #a1a1aa;
 
   /* Status Colors */
   --color-success: #4ade80;
