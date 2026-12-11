@@ -4,6 +4,7 @@ import NextEventCard from "../components/NextEventCard"
 import { Users, CalendarDays, Megaphone, Building2} from 'lucide-react'
 import EventPerformanceChart from "../components/EventPerformanceChart"
 import TopPromotersCard from "../components/TopPromotersCard"
+import UpcomingEventsTable from "../components/UpcomingEventsTable"
 
 function Dashboard () {
     return (
@@ -61,7 +62,10 @@ function Dashboard () {
                 
                 <TopPromotersCard />
             
+            
             </div>
+
+            <UpcomingEventsTable />
             
             
         </div>

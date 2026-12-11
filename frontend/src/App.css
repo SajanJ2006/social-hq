@@ -1495,3 +1495,206 @@
       font-size: 12px;
   }
 }
+
+/* Upcoming Events */
+
+.upcoming-events-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.upcoming-events-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.upcoming-events-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  flex-shrink: 0;
+  background-color: var(--color-red);
+  color: #ffffff;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.upcoming-events-link:hover {
+  background-color: #e62940;
+}
+
+/* Reusable Data Tables */
+
+.table-container {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th {
+  padding: 14px 16px;
+  background-color: var(--color-content);
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table td {
+  padding: 18px 16px;
+  font-size: 13px;
+  color: var(--color-text-soft);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table td strong {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.table-primary-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.table-primary-cell strong {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.table-primary-cell span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* Reusable Status Badges */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.status-active {
+  color: var(--color-success);
+  background-color: rgba(74, 222, 128, 0.12);
+}
+
+.status-scheduled {
+  color: var(--color-blue);
+  background-color: rgba(57, 123, 255, 0.12);
+}
+
+.status-completed {
+  color: var(--color-yellow);
+  background-color: rgba(255, 210, 48, 0.12);
+}
+
+.status-cancelled {
+  color: var(--color-red);
+  background-color: rgba(255, 51, 75, 0.12);
+}
+
+.table-action-button {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: all 0.15s ease;
+}
+
+.table-action-button:hover {
+  color: var(--color-text);
+  background-color: var(--color-border);
+}
+
+@media (max-width: 768px) {
+
+  .upcoming-events-card {
+      padding: 16px;
+      gap: 20px;
+  }
+
+  .upcoming-events-header {
+      flex-wrap: wrap;
+      align-items: flex-start;
+  }
+
+  .upcoming-events-link {
+      width: 100%;
+      min-height: 44px;
+  }
+
+  .data-table th {
+      padding: 12px;
+  }
+
+  .data-table td {
+      padding: 14px 12px;
+      font-size: 12px;
+  }
+
+  .table-primary-cell strong {
+      font-size: 13px;
+  }
+
+  .table-action-button {
+      width: 44px;
+      height: 44px;
+  }
+}
