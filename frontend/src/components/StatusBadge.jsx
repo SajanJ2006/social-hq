@@ -4,7 +4,7 @@ function StatusBadge({ status, label}) {
     return (
         <span className = {`status-badge status-${normalizedStatus}`}>
 
-            <span clasName = "status-dot"/>
+            <span className = "status-dot"/>
 
             {label || status || "unknown"}
             
