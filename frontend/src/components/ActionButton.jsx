@@ -7,7 +7,7 @@ function ActionButton({
     type = "button",
     onClick,
     disabled = false,
-    loading =- false 
+    loading = false 
 }) {
     return (
         <button

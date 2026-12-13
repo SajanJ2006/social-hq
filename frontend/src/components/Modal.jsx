@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
-function Modal ({ isOpen, onClose, title, description, children, footer, size = "medium "}) {
+function Modal ({ isOpen, onClose, title, description, children, footer, size = "medium"}) {
     
     const dialogRef = useRef(null)
 
@@ -15,13 +15,13 @@ function Modal ({ isOpen, onClose, title, description, children, footer, size = 
             dialog.showModal()
         }
 
-        if (isOpen && dialog.open) {
+        if (!isOpen && dialog.open) {
             dialog.close()
         }
     }, [isOpen])
 
     function handleCancel(event) {
-        event.prevenDefault()
+        event.preventDefault()
         onClose()
     }
 
@@ -46,7 +46,7 @@ function Modal ({ isOpen, onClose, title, description, children, footer, size = 
                 <button 
                     type = "button"
                     className = "modal-close"
-                    onCLick = {onClose}
+                    onClick = {onClose}
                     aria-label = "Close modal"
                 >
                     <X size = {22} />
