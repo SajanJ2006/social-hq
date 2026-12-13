@@ -65,17 +65,17 @@ function GuestCard({ guest, guestlists, onClick }) {
 
                 <div>
                     <span>Booked</span>
-                    <strong>{stats.registrations}</strong>
+                    <strong>{stats.registrations ?? "—"}</strong>
                 </div>
 
                 <div>
                     <span>Arrived</span>
-                    <strong>{stats.arrivals}</strong>
+                    <strong>{stats.arrivals ?? "—"}</strong>
                 </div>
 
                 <div>
                     <span>Conversion</span>
-                    <strong>{stats.conversionRate}%</strong>
+                    <strong>{stats.conversionRate === null ? "—" : `${stats.conversionRate}%`}</strong>
                 </div>
 
             </div>
@@ -84,7 +84,7 @@ function GuestCard({ guest, guestlists, onClick }) {
 
                 <div
                     className = "guest-conversion-fill"
-                    style = {{width: `${stats.conversionRate}%`, backgroundColor: color}}
+                    style = {{width: `${stats.conversionRate ?? 0}%`, backgroundColor: color}}
                 />
 
             </div>

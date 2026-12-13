@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, LayoutGrid, List, ArrowUpRight } from "lucide-react";
 
-import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import { ROLES } from "../config/permissions";
 
@@ -10,7 +9,8 @@ import ActionButton from "../components/ActionButton";
 import SearchBar from "../components/SearchBar";
 import DataTable from "../components/DataTable";
 import EmptyState from "../components/EmptyState";
-import ConfirmDialog from "../components/ConfirmDialog";
+import LoadingState from "../components/LoadingState";
+import { loadGuests, createGuest, updateGuest } from "../api/guests";
 
 import GuestCard from "../components/GuestCard";
 import GuestFormModal from "../components/GuestFormModal";
@@ -25,17 +25,25 @@ import {
 
 function Guests() {
 
-    const { user } = useAuth()
+    const { user, request } = useAuth()
+    const canManageGuests = user?.roles?.includes(ROLES.MANAGER) ?? false
+    // Blackbook uses server guest IDs. Do not join them to the demo guestlists.
+    const [guests, setGuests] = useState([])
+    const guestlists = null
+    const events = []
+    const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState("")
+    const [reload, setReload] = useState(0)
 
-    const {
-        guests,
-        setGuests,
-        guestlists,
-        setGuestLists,
-        events
-    } = useData()
-
-    const canManageGuests = user?.role === ROLES.MANAGER
+    useEffect(() => {
+        let active = true
+        loadGuests(request).then(saved => {
+            if (active) { setGuests(saved); setLoadError("") }
+        }).catch(error => {
+            if (active) { setGuests([]); setLoadError(error.message) }
+        }).finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
+    }, [request, reload])
 
     const [search, setSearch] = useState("")
 
@@ -47,17 +55,16 @@ function Guests() {
 
     const [editingGuest, setEditingGuest] = useState(null)
 
-    const [deletingGuest, setDeletingGuest] = useState(null)
 
     const selectedGuest = guests.find(guest => guest.person_id === selectedGuestID)
     
-    const totalGuests = guests.length
+    const totalGuests = loading || loadError ? "—" : guests.length
 
-    const attendedGuests = guests.filter(guest => getGuestStats(guest, guestlists).arrivals > 0).length
+    const attendedGuests = "—"
 
-    const returningGuests = guests.filter(guest => getGuestStats(guest, guestlists).arrivals >= 2).length
+    const returningGuests = "—"
 
-    const upcomingBirthdays = getUpcomingBirthdays(guests).length
+    const upcomingBirthdays = loading || loadError ? "—" : getUpcomingBirthdays(guests).length
 
     const filteredGuests = guests.filter(guest => {
 
@@ -74,38 +81,11 @@ function Guests() {
         return fullName.includes(query) || email.includes(query) || (phoneQuery.length > 0 && phone.includes(phoneQuery))
     })
 
-    function handleCreateGuest(formData) {
-
+    async function handleCreateGuest(formData) {
         if (!canManageGuests) return
-
-        const duplicate = guests.some(
-            guest => guest.phone === formData.phone
-        )
-
-        if (duplicate) {
-
-            alert("A guest with this phone number already exists.")
-
-            return
-        }
-
-        const newID = Math.max(
-            0,
-            ...guests.map(guest => guest.person_id)
-        ) + 1
-
-        const newGuest = {
-            ...formData,
-            person_id: newID
-        }
-
-        setGuests(previous => [
-            ...previous,
-            newGuest
-        ])
-
+        const saved = await createGuest(request, formData)
+        setGuests(previous => [...previous, saved])
         setIsCreateOpen(false)
-
         setSearch("")
     }
 
@@ -118,88 +98,12 @@ function Guests() {
         setEditingGuest(guest)
     }
 
-    function handleUpdateGuest(formData) {
-
+    async function handleUpdateGuest(formData) {
         if (!canManageGuests || !editingGuest) return
-
-        const duplicate = guests.some(
-            guest =>
-                guest.phone === formData.phone &&
-                guest.person_id !== editingGuest.person_id
-        )
-
-        if (duplicate) {
-
-            alert("This phone number belongs to another guest.")
-
-            return
-        }
-
-        const personID = editingGuest.person_id
-
-        setGuests(previous =>
-            previous.map(guest =>
-                guest.person_id === personID
-                    ? {
-                        ...guest,
-                        ...formData
-                    }
-                    : guest
-            )
-        )
-
-        setGuestLists(previous =>
-            previous.map(entry =>
-                entry.person_id === personID
-                    ? {
-                        ...entry,
-                        fname: formData.fname,
-                        lname: formData.lname,
-                        phone: formData.phone,
-                        guest_name: `${formData.fname} ${formData.lname}`
-                    }
-                    : entry
-            )
-        )
-
+        const saved = await updateGuest(request, editingGuest.person_id, formData)
+        setGuests(previous => previous.map(guest => guest.person_id === saved.person_id ? saved : guest))
         setEditingGuest(null)
-
-        setSelectedGuestID(personID)
-    }
-
-    function handleRequestDelete(guest) {
-
-        if (!canManageGuests) return
-
-        setSelectedGuestID(null)
-
-        setDeletingGuest(guest)
-    }
-
-    function handleDeleteGuest() {
-
-        if (!canManageGuests || !deletingGuest) return
-
-        const hasHistory = guestlists.some(
-            entry => entry.person_id === deletingGuest.person_id
-        )
-
-        if (hasHistory) {
-
-            alert("This guest cannot be deleted because they have registration history.")
-
-            setDeletingGuest(null)
-
-            return
-        }
-
-        setGuests(previous =>
-            previous.filter(
-                guest => guest.person_id !== deletingGuest.person_id
-            )
-        )
-
-        setDeletingGuest(null)
+        setSelectedGuestID(saved.person_id)
     }
 
     const columns = [
@@ -224,19 +128,19 @@ function Guests() {
             key: "registrations",
             label: "Booked",
             render: guest =>
-                getGuestStats(guest, guestlists).registrations
+                getGuestStats(guest, guestlists).registrations ?? "—"
         },
         {
             key: "arrivals",
             label: "Arrived",
             render: guest =>
-                getGuestStats(guest, guestlists).arrivals
+                getGuestStats(guest, guestlists).arrivals ?? "—"
         },
         {
             key: "conversion",
             label: "Conversion",
-            render: guest =>
-                `${getGuestStats(guest, guestlists).conversionRate}%`
+            render: () =>
+                "—"
         },
         {
             key: "category",
@@ -280,6 +184,7 @@ function Guests() {
                     {canManageGuests && (
                         <ActionButton
                             icon = {Plus}
+                            disabled = {loading || Boolean(loadError)}
                             onClick = {() => setIsCreateOpen(true)}
                         >
                             Add Guest
@@ -334,10 +239,12 @@ function Guests() {
 
             </div>
 
-            <UpcomingBirthdays
+            <p className="guest-delete-hint">Registration history and attendance statistics are not connected yet.</p>
+
+            {!loading && !loadError && <UpcomingBirthdays
                 guests = {guests}
                 onSelectGuest = {guest => setSelectedGuestID(guest.person_id)}
-            />
+            />}
 
             <div className = "blackbook-directory">
 
@@ -348,7 +255,7 @@ function Guests() {
                         <h2>Guest Directory</h2>
 
                         <p>
-                            {filteredGuests.length} of {totalGuests} guests
+                            {loading || loadError ? "—" : `${filteredGuests.length} of ${guests.length} guests`}
                         </p>
 
                     </div>
@@ -393,7 +300,12 @@ function Guests() {
                     placeholder = "Search name, phone or email..."
                 />
 
-                {filteredGuests.length === 0 ? (
+                {loading ? <LoadingState title="Loading guests…" /> : loadError ? (
+                    <div role="alert">
+                        <p>{loadError}</p>
+                        <ActionButton onClick={() => { setLoading(true); setLoadError(""); setReload(value => value + 1) }}>Retry</ActionButton>
+                    </div>
+                ) : filteredGuests.length === 0 ? (
 
                     <EmptyState
                         title = "No guests found"
@@ -448,7 +360,6 @@ function Guests() {
                     events = {events}
                     onClose = {() => setSelectedGuestID(null)}
                     onEdit = {handleEditGuest}
-                    onDelete = {handleRequestDelete}
                 />
             )}
 
@@ -462,15 +373,7 @@ function Guests() {
                 />
             )}
 
-            <ConfirmDialog
-                isOpen = {deletingGuest !== null}
-                onClose = {() => setDeletingGuest(null)}
-                onConfirm = {handleDeleteGuest}
-                title = "Delete Guest Profile"
-                message = {`Are you sure you want to delete ${deletingGuest?.fname} ${deletingGuest?.lname}? This action cannot be undone.`}
-                confirmLabel = "Delete Guest"
-                variant = "danger"
-            />
+
 
         </div>
     )

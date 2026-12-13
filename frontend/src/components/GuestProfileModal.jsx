@@ -22,11 +22,11 @@ function GuestProfileModal({
 
     const category = getGuestCategory(stats.arrivals)
 
-    const history = guestlists.filter(
+    const history = (guestlists ?? []).filter(
         entry => entry.person_id === guest.person_id
     )
 
-    const canDelete = history.length === 0
+    const canDelete = Boolean(onDelete) && history.length === 0
 
     const birthday = guest.birthday? new Date(`${guest.birthday}T00:00:00`).toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : "Not provided"
 
@@ -86,17 +86,17 @@ return (
 
                 <div>
                     <span>Registrations</span>
-                    <strong>{stats.registrations}</strong>
+                    <strong>{stats.registrations ?? "—"}</strong>
                 </div>
 
                 <div>
                     <span>Arrivals</span>
-                    <strong>{stats.arrivals}</strong>
+                    <strong>{stats.arrivals ?? "—"}</strong>
                 </div>
 
                 <div>
                     <span>Conversion</span>
-                    <strong>{stats.conversionRate}%</strong>
+                    <strong>{stats.conversionRate === null ? "—" : `${stats.conversionRate}%`}</strong>
                 </div>
 
             </div>
@@ -151,8 +151,8 @@ return (
                     columns = {columns}
                     rows = {history}
                     rowKey = "entry_id"
-                    emptyMessage = "No registration history"
-                    emptyDescription = "This guest has not registered for any events."
+                    emptyMessage = {guestlists === null ? "Registration history not connected" : "No registration history"}
+                    emptyDescription = {guestlists === null ? "Guestlist and check-in connections will provide this history." : "This guest has not registered for any events."}
                 />
 
             </div>
@@ -179,7 +179,7 @@ return (
 
             {!canDelete && (
                 <p className = "guest-delete-hint">
-                    Guests with registration history cannot be deleted.
+                    {!onDelete ? "Guest deletion is not connected yet." : "Guests with registration history cannot be deleted."}
                 </p>
             )}
 

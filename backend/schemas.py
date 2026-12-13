@@ -3,22 +3,58 @@ from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
 from datetime import date, datetime, time
 
 
-# Guest Schemas
-class GuestCreate(BaseModel):
-    fname : str
-    lname : str
-    email : EmailStr
-    phone : str
-    birthday : date
-    notes : str | None=None
+# Guest profiles use the existing API names; ORM columns retain the SQL DDL names.
+class GuestInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-class GuestUpdate(BaseModel):
-    fname : str
-    lname : str
-    email : EmailStr
-    phone : str
-    birthday : date
-    notes : str | None=None
+    fname: str = Field(min_length=1, max_length=50)
+    lname: str = Field(min_length=1, max_length=50)
+    email: EmailStr | None = Field(default=None, max_length=100)
+    phone: str
+    birthday: date | None = None
+    notes: str | None = Field(default=None, max_length=500)
+
+    @field_validator("fname", "lname", "notes", mode="before")
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        if isinstance(value, str):
+            return value.strip().lower() or None
+        return value
+
+    @field_validator("birthday", mode="before")
+    @classmethod
+    def normalize_optional_birthday(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        digits = "".join(char for char in value if char in "0123456789")
+        if len(digits) == 11 and digits.startswith("1"):
+            digits = digits[1:]
+        if len(digits) != 10:
+            raise ValueError("Enter a valid 10-digit phone number")
+        return digits
+
+    @field_validator("birthday")
+    @classmethod
+    def validate_birthday(cls, value):
+        if value is not None and value > date.today():
+            raise ValueError("Birthday cannot be in the future")
+        return value
+
+
+class GuestCreate(GuestInput):
+    pass
+
+
+class GuestUpdate(GuestInput):
+    pass
 
 # Promoter Schemas
 class PromoterCreate(BaseModel):
@@ -180,15 +216,15 @@ class CheckInRequest(BaseModel):
 #Responses
 class PersonResponse(BaseModel):
     person_id : int
-    fname : str
-    lname : str
-    email : str
-    phone : str
+    fname : str | None
+    lname : str | None
+    email : str | None
+    phone : str | None
 
     model_config = ConfigDict(from_attributes=True)
 
 class GuestResponse(BaseModel):
-    birthday : date
+    birthday : date | None
     notes : str | None = None
     person : PersonResponse
 

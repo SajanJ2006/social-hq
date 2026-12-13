@@ -1,4 +1,6 @@
 function getGuestStats(guest, guestlists) {
+    // null means the history API is not connected; zero would claim no activity.
+    if (guestlists === null) return { registrations: null, arrivals: null, conversionRate: null }
 
     const registrations = guestlists.filter(entry => entry.person_id === guest.person_id && entry.status !== "cancelled")
 
@@ -19,6 +21,7 @@ function getGuestInitials(guest) {
 }
 
 function getGuestCategory(arrivals) {
+    if (arrivals === null) return "Not connected"
 
     if (arrivals >= 5) return "Regular"
 

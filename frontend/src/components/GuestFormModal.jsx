@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Modal from "./Modal";
 import FormField from "./FormField";
@@ -16,6 +16,9 @@ const initialForm = {
 function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
 
     const isEditing = guest !== null
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState("")
+    const inFlight = useRef(false)
 
     const [form, setForm] = useState(
         guest ? {
@@ -31,6 +34,7 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
     function handleChange(event) {
 
         const { name, value } = event.target
+        setError("")
 
         setForm(previous => ({
             ...previous,
@@ -40,14 +44,16 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
 
     function handleClose() {
 
+        if (inFlight.current) return
         setForm(initialForm)
 
         onClose()
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
 
         event.preventDefault()
+        if (inFlight.current) return
 
         const fname = form.fname.trim()
 
@@ -62,26 +68,38 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
 
         if (!fname || !lname) {
 
-            alert("Please enter the guest's full name.")
+            setError("Please enter the guest's full name.")
 
             return
         }
 
         if (phone.length !== 10) {
 
-            alert("Please enter a valid 10-digit phone number.")
+            setError("Please enter a valid 10-digit phone number.")
 
             return
         }
 
-        onSubmit({
-            fname: fname,
-            lname: lname,
-            phone: phone,
-            email: form.email.trim().toLowerCase(),
-            birthday: form.birthday,
-            notes: form.notes.trim()
-        })
+        inFlight.current = true
+        setSaving(true)
+        setError("")
+        try {
+            await onSubmit({
+                fname: fname,
+                lname: lname,
+                phone: phone,
+                email: form.email.trim().toLowerCase() || null,
+                birthday: form.birthday || null,
+                notes: form.notes.trim()
+            })
+        } catch (failure) {
+            setError(failure.message + ((!failure.status || failure.status >= 500)
+                ? " Reload the guest list before retrying if the request may have reached the server."
+                : ""))
+        } finally {
+            inFlight.current = false
+            setSaving(false)
+        }
     }
 
     return (
@@ -95,6 +113,7 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
             <form
                 className = "form-layout"
                 onSubmit = {handleSubmit}
+                aria-busy = {saving}
             >
 
                 <div className = "form-grid">
@@ -102,6 +121,8 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     <FormField
                         label = "First Name"
                         name = "fname"
+                        disabled = {saving}
+                        maxLength = {50}
                         value = {form.fname}
                         onChange = {handleChange}
                         placeholder = "First name"
@@ -111,6 +132,8 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     <FormField
                         label = "Last Name"
                         name = "lname"
+                        disabled = {saving}
+                        maxLength = {50}
                         value = {form.lname}
                         onChange = {handleChange}
                         placeholder = "Last name"
@@ -120,6 +143,7 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     <FormField
                         label = "Phone Number"
                         name = "phone"
+                        disabled = {saving}
                         type = "tel"
                         value = {form.phone}
                         onChange = {handleChange}
@@ -130,6 +154,8 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     <FormField
                         label = "Email Address"
                         name = "email"
+                        disabled = {saving}
+                        maxLength = {100}
                         type = "email"
                         value = {form.email}
                         onChange = {handleChange}
@@ -139,6 +165,7 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     <FormField
                         label = "Birthday"
                         name = "birthday"
+                        disabled = {saving}
                         type = "date"
                         value = {form.birthday}
                         onChange = {handleChange}
@@ -150,6 +177,8 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                 <FormField
                     label = "Guest Notes"
                     name = "notes"
+                    disabled = {saving}
+                    maxLength = {500}
                     type = "textarea"
                     value = {form.notes}
                     onChange = {handleChange}
@@ -157,16 +186,19 @@ function GuestFormModal({ isOpen, onClose, onSubmit, guest = null }) {
                     rows = {4}
                 />
 
+                {error && <p className="form-error" role="alert">{error}</p>}
+
                 <div className = "form-actions">
 
                     <ActionButton
                         variant = "secondary"
                         onClick = {handleClose}
+                        disabled = {saving}
                     >
                         Cancel
                     </ActionButton>
 
-                    <ActionButton type = "submit">
+                    <ActionButton type = "submit" loading = {saving}>
 
                         {isEditing ? "Save Changes" : "Add Guest"}
 

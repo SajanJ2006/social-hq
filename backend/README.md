@@ -63,3 +63,37 @@ No event Capacity field exists: use VENUE.Capacity. The venue list response was 
 For Sachit's existing database, review sql-ddl/migrations/2026-12-13-event-fields.sql. It adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
 
 This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. Only list/get/create/update are covered; event deletion, registration/arrival totals, and other previously identified endpoint issues are not implemented by this slice.
+
+
+## Blackbook guest profiles (approved 2026-12-13)
+
+Blackbook now uses GET /guests/, POST /guests/ (201), and PUT /guests/{person_id}.
+GET /guests/{person_id} also returns a profile or 404. These routes remain manager-only.
+The existing guest JSON names are unchanged: fname, lname, phone, email, birthday, notes;
+responses contain birthday, notes, and a nested person with person_id and contact fields.
+The frontend adapts that response to Blackbook's existing presentation fields.
+
+First/last name and a 10-digit phone number are required. Names are trimmed and limited
+to 50 characters, optional email to 100, and optional notes to 500. Phone formatting and
+an initial North American country code are normalized. Invalid supplied emails, invalid
+birthday dates, and future birthdays are rejected. Email and birthday are optional:
+omitted values, JSON null, and blank/whitespace strings become SQL NULL. PUT replaces
+the editable profile; clearing or omitting email/birthday removes their previous values.
+A valid email or birthday may be set again later.
+
+PERSON and GUEST save in one transaction. Conflicting email/phone values across PERSON
+return 409; missing guests return 404; database save failures roll back. Creation does
+not create a login account. No SQL migration is needed for this slice: the committed
+DDL already permits NULL email and birthday. Verify the deployed MySQL schema matches.
+
+The existing Blackbook layout, profile forms, search, grid/list views and birthday
+summaries are retained. Load/save failures are shown without inventing saved guests.
+Blackbook does not combine server guest IDs with the other screens' demo guestlist
+records: registration/attendance metrics and history are marked unconnected, and guest
+deletion is disabled until a separate implementation. Other guestlist/check-in/promoter
+screens still use their existing mock data. Guestlist and analytics API repairs remain
+outside this slice.
+
+Guest regression tests use isolated SQLite with the committed DDL's unique email/phone
+constraints mirrored in the fixture. They verify persistence, nullable fields, conflicts,
+permissions and rollback; they do not prove Sachit's live MySQL database is configured.
