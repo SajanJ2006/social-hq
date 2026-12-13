@@ -171,7 +171,7 @@ Dashboard/Promoters analytics and their older stored procedures remain a separat
 unconnected feature and must adopt the same cancellation policy when connected.
 
 
-## Check-in (approved 2026-12-13)
+## Check-in
 
 The existing Check-in UI now uses actual events, guestlist contacts and attendance.
 Managers and door staff can use it; promoter-only accounts cannot admit guests.
