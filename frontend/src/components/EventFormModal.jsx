@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useData } from "../context/DataContext";
 import { Plus, Save } from "lucide-react";
 import Modal from "./Modal";
 import FormField from "./FormField";
@@ -13,13 +14,6 @@ const initialForm = {
     capacity: "",
     status: "scheduled"
 }
-
-const venueOptions = [
-    { value: "LIV", label: "LIV" },
-    { value: "BLEU", label: "BLEU" },
-    { value: "PAPI", label: "PAPI" },
-    { value: "BLXST", label: "BLXST" },
-]
 
 const genreOptions = [
     { value: "Hip-Hop / R&B", label: "Hip-Hop / R&B" },
@@ -45,6 +39,8 @@ const editStatusOptions = [
 function EventFormModal({ isOpen, onClose, onSubmit, event = null }) {
 
     const [form, setForm] = useState(event ? {...event} : initialForm)
+
+    const { venues } = useData()
 
     const isEditing = Boolean(event)
 
@@ -88,7 +84,7 @@ function EventFormModal({ isOpen, onClose, onSubmit, event = null }) {
         <Modal
             isOpen = {isOpen}
             onClose = {handleClose}
-            title = "Edit Event : Create Event"
+            title = {isEditing ? "Edit Event" : "Create Event"}
             description = {
                 isEditing
                     ? "Update your existing event information."
@@ -118,7 +114,10 @@ function EventFormModal({ isOpen, onClose, onSubmit, event = null }) {
                         type = "select"
                         value = {form.venue}
                         onChange = {handleChange}
-                        options = {venueOptions}
+                        options = {venues.map(venue => ({
+                            value: venue.venue_name,
+                            label: venue.venue_name
+                        }))}
                         placeholder = "Select a venue"
                         required
                     />

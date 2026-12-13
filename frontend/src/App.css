@@ -3326,3 +3326,222 @@
   }
 
 }
+
+/* Venue DIrectory */
+
+.venue-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.venue-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #141416;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.venue-card:hover {
+  transform: translateY(-3px);
+  border-color: #45454d;
+}
+
+.venue-card:focus-visible {
+  outline: 2px solid #397bff;
+  outline-offset: 3px;
+}
+
+
+/* Venue Card Design */
+
+.venue-card-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 140px;
+  padding: 24px;
+  background: #080809;
+}
+
+.venue-card-banner h2 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.venue-card-banner > span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--color-muted);
+}
+
+.venue-card-stripe {
+  height: 4px;
+  width: 100%;
+}
+
+
+/* Venue Card Info */
+
+.venue-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  flex: 1;
+}
+
+.venue-card-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.venue-card-address svg {
+  flex-shrink: 0;
+}
+
+.venue-card-address span {
+  overflow-wrap: anywhere;
+}
+
+.venue-card-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.venue-card-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.venue-card-stats span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.venue-card-stats strong {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.venue-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #29292e;
+  padding-top: 16px;
+  margin-top: auto;
+}
+
+.venue-card-footer span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #397bff;
+}
+
+.venue-card-footer svg {
+  color: var(--color-muted);
+}
+
+
+/* Venue Profile Design */
+
+.venue-profile-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.venue-profile-heading h2 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.venue-profile-heading .venue-card-address {
+  font-size: 14px;
+}
+
+
+/* Venue Menu Accessability */
+
+@media (max-width: 768px) {
+
+  .venue-directory-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+  }
+
+  .venue-card-banner {
+      min-height: 110px;
+      padding: 16px;
+  }
+
+  .venue-card-banner h2 {
+      font-size: 28px;
+  }
+
+  .venue-card-banner > span {
+      font-size: 9px;
+      letter-spacing: 2px;
+  }
+
+  .venue-card-body {
+      padding: 16px;
+      gap: 16px;
+  }
+
+  .venue-card-stats strong {
+      font-size: 24px;
+  }
+
+  .venue-profile-heading h2 {
+      font-size: 28px;
+  }
+
+}
+
+@media (max-width: 540px) {
+
+  .venue-directory-grid {
+      grid-template-columns: 1fr;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .venue-card {
+      transition: none;
+  }
+
+  .venue-card:hover {
+      transform: none;
+  }
+
+}
