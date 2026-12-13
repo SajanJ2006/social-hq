@@ -2525,3 +2525,653 @@
 .check-in-event-panel .form-field {
   max-width: 480px;
 }
+
+/* BLACKBOOK - Guest Intelligence */
+
+.blackbook-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.blackbook-eyebrow {
+  color: #ffd230;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.5px;
+}
+
+.blackbook-heading .page-header h1 {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+}
+
+.blackbook-racing-stripes {
+  display: flex;
+  gap: 4px;
+  height: 4px;
+  width: 100%;
+}
+
+.blackbook-racing-stripes span {
+  flex: 1;
+  border-radius: 2px;
+}
+
+.blackbook-racing-stripes span:nth-child(1) {
+  background: #ff334b;
+}
+
+.blackbook-racing-stripes span:nth-child(2) {
+  background: #397bff;
+}
+
+.blackbook-racing-stripes span:nth-child(3) {
+  background: #ffd230;
+}
+
+.blackbook-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 24px 0;
+  border-bottom: 1px solid #29292e;
+}
+
+.blackbook-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 24px;
+  border-right: 1px solid #29292e;
+}
+
+.blackbook-stat:first-child {
+  padding-left: 0;
+}
+
+.blackbook-stat:last-child {
+  border-right: none;
+}
+
+.blackbook-stat strong {
+  color: var(--color-text);
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.blackbook-stat span {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.blackbook-stat-green strong {
+  color: #4ade80;
+}
+
+.blackbook-stat-blue strong {
+  color: #397bff;
+}
+
+.blackbook-stat-yellow strong {
+  color: #ffd230;
+}
+
+/* BLACKBOOK - Upcoming Birthdays */
+
+.birthday-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.birthday-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.birthday-panel-title svg {
+  color: #ffd230;
+}
+
+.birthday-panel-title h2 {
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+.birthday-panel-header > span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.birthday-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.birthday-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #080809;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.birthday-card:hover {
+  background: #202024;
+  border-color: #ffd230;
+}
+
+.birthday-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 48px;
+  height: 54px;
+  flex-shrink: 0;
+  background: rgba(255, 210, 48, 0.08);
+  color: #ffd230;
+  border-radius: var(--radius-sm);
+}
+
+.birthday-date span {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.birthday-date strong {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.birthday-guest {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.birthday-guest strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.birthday-guest span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.birthday-card > svg {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.birthday-empty {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+
+/* BLACKBOOK - Guest Directory */
+
+.blackbook-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.blackbook-directory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.blackbook-directory-header h2 {
+  font-size: 20px;
+  color: var(--color-text);
+  margin-bottom: 6px;
+}
+
+.blackbook-directory-header p {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.blackbook-view-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #141416;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+}
+
+.blackbook-view-toggle button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.blackbook-view-toggle button:hover {
+  color: var(--color-text);
+}
+
+.blackbook-view-toggle button.view-active {
+  background: #29292e;
+  color: var(--color-text);
+}
+
+.blackbook-guest-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+
+/* Blackbook Guest Cards */
+
+.guest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  width: 100%;
+  min-width: 0;
+  background: #141416;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-lg);
+  text-align: left;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.guest-card:hover {
+  background: #19191d;
+  border-color: #45454d;
+  transform: translateY(-3px);
+}
+
+.guest-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guest-card-header > svg {
+  color: var(--color-muted);
+  transition: color 0.2s;
+}
+
+.guest-card:hover .guest-card-header > svg {
+  color: #397bff;
+}
+
+.guest-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(57, 123, 255, 0.12);
+  color: #397bff;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.guest-card-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 72px;
+}
+
+.guest-card-identity h3 {
+  font-size: 17px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.guest-card-identity p {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.guest-card-birthday {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffd230;
+  font-size: 11px;
+}
+
+.guest-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #29292e;
+}
+
+.guest-card-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guest-card-stats span {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.guest-card-stats strong {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.guest-card-stats > div:last-child strong {
+  color: #4ade80;
+}
+
+.guest-conversion-track {
+  height: 5px;
+  width: 100%;
+  background: #29292e;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.guest-conversion-fill {
+  height: 100%;
+  border-radius: 20px;
+  transition: width 0.3s;
+}
+
+.guest-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  color: var(--color-muted);
+  font-size: 11px;
+}
+
+.guest-profile-link {
+  color: #397bff;
+  font-weight: 600;
+}
+
+/* BLACKBOOK - Guest Profile */
+
+.guest-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.guest-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.guest-avatar-large {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+
+.guest-profile-header h2 {
+  color: var(--color-text);
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.guest-profile-header p {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.guest-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.guest-profile-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  background: #080809;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+}
+
+.guest-profile-stats span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.guest-profile-stats strong {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.guest-profile-stats > div:last-child strong {
+  color: #4ade80;
+}
+
+.guest-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 20px;
+  border-top: 1px solid #29292e;
+  min-width: 0;
+}
+
+.guest-profile-section h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.guest-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--color-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.guest-contact-item svg {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.guest-profile-notes {
+  padding: 16px;
+  background: #080809;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+  color: var(--color-text-soft);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.guest-delete-hint {
+  font-size: 12px;
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.guest-card:focus-visible, .birthday-card:focus-visible, .blackbook-view-toggle button:focus-visible {
+  outline: 2px solid #397bff;
+  outline-offset: 3px;
+}
+
+/* Blackbook page phone/tablet design */
+
+@media (max-width: 1024px) {
+
+  .blackbook-stat {
+      padding: 0 16px;
+  }
+
+  .blackbook-stat strong {
+      font-size: 30px;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  .blackbook-heading .page-header h1 {
+      font-size: 32px;
+  }
+
+  .blackbook-eyebrow {
+      font-size: 10px;
+      letter-spacing: 1.5px;
+  }
+
+  .blackbook-stat-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 12px;
+      padding: 16px 0;
+  }
+
+  .blackbook-stat {
+      padding: 0;
+      border-right: none;
+  }
+
+  .blackbook-stat strong {
+      font-size: 28px;
+  }
+
+  .blackbook-stat span {
+      font-size: 11px;
+  }
+
+  .blackbook-guest-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+  }
+
+  .guest-card {
+      padding: 14px;
+      gap: 14px;
+  }
+
+  .guest-card:hover {
+      transform: none;
+  }
+
+  .birthday-grid {
+      grid-template-columns: 1fr;
+  }
+
+  .blackbook-view-toggle button {
+      width: 44px;
+      height: 44px;
+  }
+
+  .guest-profile-stats {
+      gap: 8px;
+  }
+
+  .guest-profile-stats > div {
+      padding: 12px;
+  }
+
+  .guest-profile-stats strong {
+      font-size: 22px;
+  }
+
+  .guest-profile-stats span {
+      font-size: 10px;
+  }
+
+  .guest-profile-header h2 {
+      font-size: 20px;
+  }
+
+  .guest-delete-hint {
+      text-align: left;
+  }
+
+}
+
+@media (max-width: 540px) {
+
+  .blackbook-guest-grid {
+      grid-template-columns: 1fr;
+  }
+
+  .guest-card {
+      padding: 18px;
+  }
+
+  .guest-card-identity {
+      min-height: auto;
+  }
+
+  .guest-card-stats strong {
+      font-size: 22px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .guest-card, .guest-conversion-fill, .birthday-card {
+      transition: none;
+  }
+
+  .guest-card:hover {
+      transform: none;
+  }
+
+}

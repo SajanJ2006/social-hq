@@ -62,16 +62,60 @@ export const mockGuestlists = [
 ]
 
 export const mockGuestOptions = [
-    { person_id: 101, fname: "Jessica", lname: "Smith", phone: "4035550101" },
-    { person_id: 102, fname: "Daniel", lname: "Lee", phone: "4035550102" },
-    { person_id: 103, fname: "Sarah", lname: "Wilson", phone: "4035550103" },
-    { person_id: 104, fname: "Michael", lname: "Brown", phone: "4035550104" },
-    { person_id: 105, fname: "Emily", lname: "Johnson", phone: "4035550105" },
-    { person_id: 106, fname: "James", lname: "Anderson", phone: "4035550106" },
-    { person_id: 107, fname: "Olivia", lname: "Taylor", phone: "4035550107" },
-    { person_id: 108, fname: "David", lname: "Thompson", phone: "4035550108" }
+    {
+        person_id: 101,
+        fname: "Jessica",
+        lname: "Smith",
+        phone: "4035550101",
+        birthday: "2003-12-18"
+    },
+    {
+        person_id: 102,
+        fname: "Daniel",
+        lname: "Lee",
+        phone: "4035550102",
+        birthday: "2004-12-21"
+    },
+    {
+        person_id: 103,
+        fname: "Sarah",
+        lname: "Wilson",
+        phone: "4035550103",
+        birthday: "2003-12-15"
+    },
+    {
+        person_id: 104,
+        fname: "Michael",
+        lname: "Brown",
+        phone: "4035550104",
+        birthday: "2002-01-05"
+    },
+    {
+        person_id: 105,
+        fname: "Emily",
+        lname: "Johnson",
+        phone: "4035550105",
+        birthday: "2004-06-14"
+    },
+    {
+        person_id: 106,
+        fname: "James",
+        lname: "Anderson",
+        phone: "4035550106"
+    },
+    {
+        person_id: 107,
+        fname: "Olivia",
+        lname: "Taylor",
+        phone: "4035550107"
+    },
+    {
+        person_id: 108,
+        fname: "David",
+        lname: "Thompson",
+        phone: "4035550108"
+    }
 ]
-
 export const mockPromoterOptions = [
     { promoter_id: 1, name: "Alex Jones" },
     { promoter_id: 2, name: "Ryan Patel" },
