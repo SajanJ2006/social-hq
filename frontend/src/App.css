@@ -3175,3 +3175,154 @@
   }
 
 }
+
+/* Promoter Performance Management */
+
+.promoter-leaderboard-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.promoter-leaderboard-title svg {
+  color: #ffd230;
+}
+
+.promoter-leaderboard-title h2 {
+  font-size: 18px;
+  color: var(--color-text);
+}
+
+.promoter-ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promoter-ranking-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  width: 100%;
+  min-width: 0;
+  background: #080809;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.promoter-ranking-row:hover {
+  background: #202024;
+  border-color: #45454d;
+}
+
+.promoter-rank {
+  font-size: 26px;
+  font-weight: 800;
+  min-width: 36px;
+}
+
+.promoter-ranking-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.promoter-ranking-info > strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.promoter-ranking-info > span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.promoter-ranking-rate {
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  min-width: 76px;
+  text-align: right;
+}
+
+.promoter-ranking-row > svg {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.promoter-leaderboard-empty {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.promoter-table-conversion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 80px;
+  max-width: 120px;
+}
+
+.promoter-table-conversion strong {
+  color: #4ade80;
+  font-size: 13px;
+}
+
+.promoter-profile-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.promoter-ranking-row:focus-visible {
+  outline: 2px solid #397bff;
+  outline-offset: 3px;
+}
+
+
+/* PROMOTERS - Responsive Design */
+
+@media (max-width: 768px) {
+
+  .promoter-ranking-row {
+      padding: 14px;
+      gap: 12px;
+  }
+
+  .promoter-rank {
+      font-size: 22px;
+      min-width: 28px;
+  }
+
+  .promoter-ranking-rate {
+      font-size: 17px;
+      min-width: 58px;
+  }
+
+  .promoter-ranking-info > strong {
+      font-size: 13px;
+  }
+
+  .promoter-ranking-info > span {
+      font-size: 11px;
+  }
+
+  .promoter-profile-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+@media (max-width: 400px) {
+
+  .promoter-ranking-row > svg {
+      display: none;
+  }
+
+}
