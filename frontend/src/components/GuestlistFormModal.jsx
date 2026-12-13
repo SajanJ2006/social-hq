@@ -2,8 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import FormField from "./FormField";
 import ActionButton from "./ActionButton";
-import { mockEvents } from "../data/mockEvents";
-import { mockPromoterOptions } from "../data/mockGuestlists";
+import { useData } from "../context/DataContext";
 
 const initialForm = {
     fname: "",
@@ -15,6 +14,8 @@ const initialForm = {
 }
 
 function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedPromoterID = null }) {
+
+    const { events, promoters } = useData()
 
     const isEditing = entry != null
 
@@ -67,13 +68,13 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
             return
         }
 
-        const selectedEvent = mockEvents.find(
+        const selectedEvent = events.find(
             event => event.id === Number(form.event_id)
         )
 
         const selectedPromoterID = isPromoterLocked ? Number(assignedPromoterID) : Number(form.promoter_id)
 
-        const selectedPromoter = mockPromoterOptions.find(promoter => promoter.promoter_id === selectedPromoterID)
+        const selectedPromoter = promoters.find(promoter => promoter.promoter_id === selectedPromoterID)
 
         if (!selectedEvent || !selectedPromoter) return
 
@@ -146,7 +147,7 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
                     value={form.event_id}
                     onChange={handleChange}
                     placeholder="Select an event"
-                    options={mockEvents.map(event => ({
+                    options={events.map(event => ({
                         value: event.id,
                         label: event.name
                     }))}
@@ -162,7 +163,7 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
                     onChange={handleChange}
                     placeholder="Select a promoter"
 
-                    options={mockPromoterOptions.map(promoter => ({
+                    options={promoters.map(promoter => ({
                         value: promoter.promoter_id,
                         label: promoter.name
                     }))}

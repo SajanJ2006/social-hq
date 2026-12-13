@@ -1,7 +1,7 @@
 import { useState } from "react"
 import PageHeader from "../components/PageHeader"
 import ActionButton from "../components/ActionButton"
-import { mockEvents } from "../data/mockEvents"
+import { useData } from "../context/DataContext"
 import { Plus, CalendarDays, Activity, Clock, CircleCheck, Pencil, Trash2 } from 'lucide-react'
 import StatCard from "../components/StatCard"
 import SearchBar from "../components/SearchBar"
@@ -19,7 +19,7 @@ function Events () {
     const { user } = useAuth()
     const canManageEvents = user?.role === ROLES.MANAGER
 
-    const [events, setEvents] = useState(mockEvents)
+    const { events, setEvents} = useData()
     const [isCreateOpen, setIsCreateOpen] = useState(false)
     const [editingEvent, setEditingEvent] = useState(null)
     const [deletingEvent, setDeletingEvent] = useState(null)

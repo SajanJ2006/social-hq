@@ -2504,3 +2504,24 @@
   color: #ff334b;
   background: rgba(255, 51, 75, 0.12);
 }
+
+/* Check In Styling */
+
+.check-in-event-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.check-in-event-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.check-in-event-panel .form-field {
+  max-width: 480px;
+}

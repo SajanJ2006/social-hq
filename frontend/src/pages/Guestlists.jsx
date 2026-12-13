@@ -3,7 +3,7 @@ import { Users, UserCheck, Clock, TrendingUp, Plus, Pencil, Trash2 } from 'lucid
 import PageHeader from "../components/PageHeader";
 import StatCard from "../components/StatCard";
 import ActionButton from "../components/ActionButton";
-import { mockGuestlists, mockGuestOptions } from "../data/mockGuestlists";
+import { useData } from "../context/DataContext";
 import GuestlistFormModal from "../components/GuestlistFormModal";
 import SearchBar from "../components/SearchBar";
 import FilterBar from "../components/FilterBar";
@@ -21,9 +21,7 @@ function Guestlists() {
 
     const isPromoter = user?.role === ROLES.PROMOTER
 
-    const [guestlists, setGuestLists] = useState(mockGuestlists)
-
-    const [guests, setGuests] = useState(mockGuestOptions)
+    const { guestlists, setGuestLists, guests, setGuests } = useData()
 
     const [search, setSearch] = useState("")
 
