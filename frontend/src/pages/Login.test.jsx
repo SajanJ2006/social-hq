@@ -94,7 +94,7 @@ it('uses every returned role for sidebar links and route access', async () => {
   await user.click(screen.getByRole('button', { name: 'Sign In' }));
   await screen.findByRole('heading', { name: 'Signed in as Jane Manager' });
   expect(screen.getByRole('link', { name: 'Check-in' })).toBeTruthy();
-  await user.click(screen.getByRole('link', { name: 'Guests' }));
+  await user.click(screen.getByRole('link', { name: 'Blackbook' }));
   await screen.findByRole('heading', { name: 'Guest management' });
 });
 

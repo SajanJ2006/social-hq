@@ -13,7 +13,7 @@ const workspaceItems = [
 ]
 
 const managementItems = [
-    {name: 'Guests', path: '/guests', icon: Users, allowedRoles: PERMISSIONS.GUESTS},
+    {name: 'Blackbook', path: '/guests', icon: Users, allowedRoles: PERMISSIONS.GUESTS},
     {name: 'Promoters', path: '/promoters', icon: Megaphone, allowedRoles: PERMISSIONS.PROMOTERS},
     {name: 'Venues', path: '/venues', icon: Building2, allowedRoles: PERMISSIONS.VENUES},
     {name: 'Staff', path: '/staff', icon: Contact, allowedRoles: PERMISSIONS.STAFF}
