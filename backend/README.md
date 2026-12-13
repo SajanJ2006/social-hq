@@ -52,7 +52,7 @@ Tests run the actual FastAPI application, ORM queries, password hashing/verifica
 
 Startup repairs include router auth imports, Pydantic field/timestamp annotations and SQLAlchemy foreign-key/relationship declarations. Other unrelated endpoint issues identified in the project review remain outside this sign-in slice. Logout retains the existing stateless-token behavior; it does not revoke issued JWTs.
 
-## Events (approved 2026-12-13)
+## Events 
 
 Event model, JSON keys and UI event data use the exact DDL names: Event_id, Event_name, Event_date, Event_type, Staff_id, Venue_id, Start_time, status. Visible labels remain readable. Event_type codes are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Status codes: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Status is explicitly selected, not automatically inferred from the date.
 
@@ -60,12 +60,12 @@ GET /events/ returns a list; GET /events/{event_id} returns one event or 404. PO
 
 No event Capacity field exists: use VENUE.Capacity. The venue list response was repaired so Events can obtain real venues/capacities. Its existing lowercase JSON field names remain compatible and are adapted to DDL names at the frontend boundary.
 
-For Sachit's existing database, review sql-ddl/migrations/2026-12-13-event-fields.sql. It adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
+For the existing database, it adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
 
 This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. Only list/get/create/update are covered; event deletion, registration/arrival totals, and other previously identified endpoint issues are not implemented by this slice.
 
 
-## Blackbook guest profiles (approved 2026-12-13)
+## Blackbook guest profiles
 
 Blackbook now uses GET /guests/, POST /guests/ (201), and PUT /guests/{person_id}.
 GET /guests/{person_id} also returns a profile or 404. These routes remain manager-only.
@@ -98,7 +98,7 @@ constraints mirrored in the fixture. They verify persistence, nullable fields, c
 permissions and rollback; they do not prove Sachit's live MySQL database is configured.
 
 
-## Event guestlists (approved 2026-12-13)
+## Event guestlists
 
 The Guestlists screen now uses actual guestlist entries, events and promoter options.
 Managers manage all entries. Promoters create new guests during registration and manage
@@ -153,9 +153,9 @@ arrivals stay counted after cancellation; cancelled entries without arrival are 
 Party size is not treated as multiple registrations. Totals refresh when loading the
 page or applying its own edits; there is no cross-session live subscription.
 
-### Sachit's database
+### Database
 
-Review sql-ddl/migrations/2026-12-13-guestlist-registrations.sql before live use. It adds
+Review sql database before live use. It adds
 UNIQUE (Person_id, Event_id), also declared in the ORM and fresh DDL, to protect against
 concurrent duplicate registration. Run its duplicate preflight first. Resolve existing
 duplicates with the team while preserving attendance/credit; do not automatically drop
