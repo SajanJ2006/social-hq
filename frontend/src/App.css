@@ -2468,3 +2468,39 @@
       font-size: 16px;
   }
 }
+
+/* Guestlist management refinements */
+
+.table-row-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.table-row-actions .table-action-button {
+  margin-left: 0;
+  flex-shrink: 0;
+}
+
+.table-action-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.status-badge.status-registered {
+  color: #397bff;
+  background: rgba(57, 123, 255, 0.12);
+}
+
+.status-badge.status-arrived {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+}
+
+.status-badge.status-cancelled {
+  color: #ff334b;
+  background: rgba(255, 51, 75, 0.12);
+}

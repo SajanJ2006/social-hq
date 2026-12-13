@@ -10,8 +10,16 @@ import FilterBar from "../components/FilterBar";
 import DataTable from "../components/DataTable";
 import StatusBadge from "../components/StatusBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
+import { useAuth } from "../context/AuthContext";
+import { ROLES } from "../config/permissions";
 
 function Guestlists() {
+
+    const { user } = useAuth()
+
+    const isManager = user?.role === ROLES.MANAGER
+
+    const isPromoter = user?.role === ROLES.PROMOTER
 
     const [guestlists, setGuestLists] = useState(mockGuestlists)
 
@@ -27,7 +35,9 @@ function Guestlists() {
 
     const [deletingEntry, setDeletingEntry] = useState(null)
 
-    const registrations = guestlists.filter(entry => entry.status !== "cancelled")
+    const scopedGuestlists = guestlists.filter(entry => isManager || (isPromoter && user?.promoterID != null && Number(entry.promoter_id) === Number(user.promoterID)))
+
+    const registrations = scopedGuestlists.filter(entry => entry.status !== "cancelled")
 
     const totalRegistrations = registrations.length
 
@@ -43,7 +53,7 @@ function Guestlists() {
             label: "Event",
             placeholder: "All events",
             options: [...new Set(
-                guestlists.map(entry => entry.event_name)
+                scopedGuestlists.map(entry => entry.event_name)
             )].map(name => ({
                 value: name,
                 label: name
@@ -54,7 +64,7 @@ function Guestlists() {
             label: "Promoter",
             placeholder: "All promoters",
             options: [...new Set(
-                guestlists.map(entry => entry.promoter_name)
+                scopedGuestlists.map(entry => entry.promoter_name)
             )].map(name => ({
                 value: name,
                 label: name
@@ -79,7 +89,7 @@ function Guestlists() {
         return "registered"
     }
 
-    const filteredGuestlists = guestlists.filter(entry => {
+    const filteredGuestlists = scopedGuestlists.filter(entry => {
         
         const query = search.trim().toLowerCase()
 
@@ -113,9 +123,12 @@ function Guestlists() {
         })
     }
 
-
+    function canManageEntry(entry) {
+        return isManager || (isPromoter && user?.promoterID != null && Number(entry.promoter_id) === Number(user.promoterID))
+    }
 
     function handleCreateGuestlist(formData) {
+        if (!canManageEntry(formData)) return
 
         const existingGuest = guests.find(
             guest => guest.phone === formData.phone
@@ -177,7 +190,7 @@ function Guestlists() {
     }
 
     function handleEditGuestlist(entry) {
-
+        if (!canManageEntry(entry)) return
         const guest = guests.find(
             guest => guest.person_id === entry.person_id
         )
@@ -191,6 +204,13 @@ function Guestlists() {
     }
 
     function handleUpdateGuestlist(formData) {
+        if (!editingEntry) return
+        
+        if (!canManageEntry(editingEntry)) return
+
+        if (!canManageEntry(formData)) return
+
+
 
         const duplicate = guestlists.some(entry => entry.entry_id !== editingEntry.entry_id && entry.person_id === editingEntry.person_id && entry.event_id === formData.event_id)
 
@@ -205,8 +225,9 @@ function Guestlists() {
     }
 
     function handleDeleteGuestlist() {
-
+        
         if (!deletingEntry || deletingEntry.arrived) return
+        if (!canManageEntry(deletingEntry)) return
 
         setGuestLists(previous => previous.filter(entry => entry.entry_id !== deletingEntry.entry_id))
 
@@ -346,7 +367,7 @@ function Guestlists() {
                     </div>
 
                     <span className = "management-record-count">
-                        {filteredGuestlists.length} of {guestlists.length} entries
+                        {filteredGuestlists.length} of {scopedGuestlists.length} entries
                     </span>
                 </div>
 
@@ -381,6 +402,7 @@ function Guestlists() {
                     isOpen = {isCreateOpen}
                     onClose = {() => setIsCreateOpen(false)}
                     onSubmit = {handleCreateGuestlist}
+                    assignedPromoterID = {isPromoter ? user.promoterID : null}
                 />
             )}
 
@@ -391,6 +413,7 @@ function Guestlists() {
                     entry = {editingEntry}
                     onClose = {() => setEditingEntry(null)}
                     onSubmit = {handleUpdateGuestlist}
+                    assignedPromoterID = {isPromoter ? user.promoterID : null}
                 />
             )}
             <ConfirmDialog
@@ -407,5 +430,7 @@ function Guestlists() {
         </div>
     )
 }
+
+
 
 export default Guestlists
