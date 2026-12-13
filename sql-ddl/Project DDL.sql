@@ -51,13 +51,22 @@ CREATE TABLE DOOR_STAFF(
     FOREIGN KEY (Staff_id) REFERENCES STAFF(Staff_id)
 );
 
+-- TODO: contract update
 CREATE TABLE `EVENT`(
     Event_id INT AUTO_INCREMENT PRIMARY KEY,
     Event_name varchar(50),
     Event_date DATE,
-    Event_type INT, 
-    Staff_id INT, 
+    -- PROVISIONAL genre codes: 1 Rap, 2 EDM, 3 House, 4 R&B.
+    -- Confirm with Sajan before treating these labels as final.
+    Event_type INT,
+    Staff_id INT,
     Venue_id INT,
+    -- NEW columns. NULL preserves unknown values in events that already exist in the database.
+    -- API requires these values when creating or updating an event.
+    Start_time TIME NULL,
+    -- 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. No automatic transitions.
+    status INT NULL,
+    -- No event Capacity column: capacity belongs to VENUE.Capacity only.
     FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
     FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
 );

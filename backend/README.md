@@ -51,3 +51,15 @@ PYTHONDONTWRITEBYTECODE=1 python -m pytest -p no:cacheprovider backend/tests -q
 Tests run the actual FastAPI application, ORM queries, password hashing/verification, role lookup and JWT handling. Only the database dependency is replaced with an isolated SQLite database. Test accounts are created only in that temporary database. These tests do not establish that a real MySQL database is configured, its schema is deployed, or a manager account exists there.
 
 Startup repairs include router auth imports, Pydantic field/timestamp annotations and SQLAlchemy foreign-key/relationship declarations. Other unrelated endpoint issues identified in the project review remain outside this sign-in slice. Logout retains the existing stateless-token behavior; it does not revoke issued JWTs.
+
+## Events (approved 2026-12-13)
+
+Event model, JSON keys and UI event data use the exact DDL names: Event_id, Event_name, Event_date, Event_type, Staff_id, Venue_id, Start_time, status. Visible labels remain readable. Event_type codes are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Status codes: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Status is explicitly selected, not automatically inferred from the date.
+
+GET /events/ returns a list; GET /events/{event_id} returns one event or 404. POST /events/ (201) and PUT /events/{event_id} require a manager and a full event payload excluding Event_id. All write fields are required. IDs/types/status must be integers; event names are trimmed and limited to 50 characters. Start_time is a local clock time with whole seconds, e.g. "22:00" or "22:00:00", with no timezone conversion. Referenced Venue_id and Staff_id (ADMIN) must exist. Invalid fields return 422; missing references return 404. Database write failures roll back.
+
+No event Capacity field exists: use VENUE.Capacity. The venue list response was repaired so Events can obtain real venues/capacities. Its existing lowercase JSON field names remain compatible and are adapted to DDL names at the frontend boundary.
+
+For Sachit's existing database, review sql-ddl/migrations/2026-12-13-event-fields.sql. It adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
+
+This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. Only list/get/create/update are covered; event deletion, registration/arrival totals, and other previously identified endpoint issues are not implemented by this slice.

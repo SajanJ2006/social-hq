@@ -36,3 +36,11 @@ The JWT is held in memory, not browser storage. This preserves the existing UI b
 Checks: `npm test`, `npm run lint`, `npm run build`. Tests simulate HTTP responses and exercise the real form/context/routing. Actual database verification requires Sachit's API, its configured database, and a known valid account.
 
 For deployment, Vite's development proxy does not ship with the build. Configure the host to forward /api/* to the API (stripping /api), or set VITE_API_BASE_URL to the full API address before building and allow your frontend origin in backend CORS. Only connect credentials to a trusted API; use HTTPS outside a trusted local development environment.
+
+## Event management (approved 2026-12-13)
+
+Events now loads /events/ and /venues/ using the signed-in request helper. Create and Edit send the exact DDL event field names to POST /events/ and PUT /events/{Event_id}. The form retains readable labels and existing styling. Staff_id is filled from the signed-in manager for creation; editing preserves the existing responsible manager when available. There is no event-capacity input: Venue Capacity is read from the selected venue.
+
+Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
+
+The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Deletion is disabled because no delete behavior has been approved/implemented. Registered/Arrivals columns display a dash until those data connections are implemented. The separate Dashboard remains demo-backed.

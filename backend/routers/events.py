@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from models import Event, Guestlist, Attendance, Reservation, Guest, Promoter, Conversion
+from models import Event, Guestlist, Attendance, Reservation, Guest, Promoter, Conversion, Admin, Venue
 from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse, AttendanceResponse, ReservationResponse
 from database import get_db
 from routers.auth import get_current_user,require_manager,require_promoter,require_manager_or_door_staff,require_door_staff
@@ -12,77 +13,57 @@ router = APIRouter(
     tags=["Events"]
 )
 
-@router.get("/", response_model=EventResponse)
-def get_events(db:Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    statement = select(Event)
+@router.get("/", response_model=list[EventResponse])
+def get_events(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    return db.scalars(select(Event).order_by(Event.Event_id.desc())).all()
 
-    events = db.scalars(statement).all()
-
-    return events
 
 @router.get("/{event_id}", response_model=EventResponse)
-def get_event(event_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user) ):
-    statement = (
-        select(Event).where(Event.event_id == event_id)
-    )
-
-    event = db.scalars(statement).first()
-
+def get_event(event_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
     return event
 
 
-@router.post("/", response_model=EventResponse)
-def create_event(event_data : EventCreate,db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
+def validate_event_references(data, db):
+    if db.get(Venue, data.Venue_id) is None:
+        raise HTTPException(status_code=404, detail="Venue not found")
+    if db.get(Admin, data.Staff_id) is None:
+        raise HTTPException(status_code=404, detail="Responsible manager not found")
+
+
+def save_event(event, db):
     try:
-        event = Event(
-            event_name = event_data.event_name,
-            event_date = event_data.event_date,
-            event_type = event_data.event_type,
-            staff_id = event_data.staff_id
-        )
-
-        db.add(event)
-
         db.commit()
-
         db.refresh(event)
-
-        return event
-    except Exception:
+    except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to create event"
-        )
+        raise HTTPException(status_code=409, detail="The event references records that changed. Reload and try again.")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Failed to save event")
+    return event
+
+
+@router.post("/", response_model=EventResponse, status_code=201)
+def create_event(event_data: EventCreate, db: Session = Depends(get_db), current_user: dict = Depends(require_manager)):
+    validate_event_references(event_data, db)
+    event = Event(**event_data.model_dump())
+    db.add(event)
+    return save_event(event, db)
+
 
 @router.put("/{event_id}", response_model=EventResponse)
-def edit_event(event_data:EventUpdate, event_id:int, db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
+def edit_event(event_id: int, event_data: EventUpdate, db: Session = Depends(get_db), current_user: dict = Depends(require_manager)):
     event = db.get(Event, event_id)
-
     if event is None:
-        db.rollback()
-        raise HTTPException(
-            status_code=404,
-            detail="Failed to find event"
-        )
+        raise HTTPException(status_code=404, detail="Event not found")
+    validate_event_references(event_data, db)
+    for field, value in event_data.model_dump().items():
+        setattr(event, field, value)
+    return save_event(event, db)
 
-    try:
-        event.event_name = event_data.event_name
-        event.event_type = event_data.event_type
-        event.event_date = event_data.event_date
-        event.staff_id = event_data.staff_id
-
-        db.commit()
-
-        db.refresh(event)
-
-        return event
-    except Exception:
-        db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to update event"
-        )
 
 @router.get("/{event_id}/guestlist", response_model=GuestlistResponse)
 def get_guestlist(event_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):

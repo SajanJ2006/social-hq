@@ -65,7 +65,7 @@ def create_reservation(event_id:int,data:ReservationCreate, db : Session = Depen
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    if event.venue_id != data.venue_id:
+    if event.Venue_id != data.venue_id:
         raise HTTPException(
             status_code=400,
             detail="The selected venue does not belong to this event"

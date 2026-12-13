@@ -26,7 +26,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
     if (!response.ok) {
       let message = 'The server could not complete the request. Please try again later.';
       if (response.status < 500 && typeof data?.detail === 'string') message = data.detail;
-      else if (response.status === 422) message = 'Please check your email and password.';
+      else if (response.status === 422) message = path === '/auth/login' ? 'Please check your email and password.' : 'Please check the event fields. Use a valid name, date, start time, event type, venue, manager, and status.';
       else if (response.status === 404) message = 'The sign-in endpoint is not available. Check the backend address.';
       else if (response.status === 502 || response.status === 503 || response.status === 504) message = 'The backend is unavailable. Check that the API server is running and reachable.';
       throw new ApiError(message, response.status);

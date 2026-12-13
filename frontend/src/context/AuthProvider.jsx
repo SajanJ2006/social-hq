@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AuthContext } from './AuthContext';
 import { signIn } from '../api/auth';
 import { apiRequest } from '../api/client';
@@ -8,23 +8,23 @@ function AuthProvider({ children }) {
   const token = useRef(null);
   const attempt = useRef(0);
 
-  async function login(email, password) {
+  const login = useCallback(async (email, password) => {
     const currentAttempt = ++attempt.current;
     const session = await signIn(email, password);
     if (attempt.current !== currentAttempt) return null;
     token.current = session.token;
     setUser(session.user);
     return session.user;
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     attempt.current += 1;
     token.current = null;
     setUser(null);
-  }
+  }, []);
 
   // Future protected API operations can use this helper without reading tokens.
-  async function request(path, options = {}) {
+  const request = useCallback(async (path, options = {}) => {
     const currentToken = token.current;
     try {
       return await apiRequest(path, { ...options, token: currentToken });
@@ -32,7 +32,7 @@ function AuthProvider({ children }) {
       if (error.status === 401 && token.current === currentToken) logout();
       throw error;
     }
-  }
+  }, [logout]);
 
   return (
     <AuthContext.Provider value={{ user, login, logout, request, isAuthenticated: user !== null }}>

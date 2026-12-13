@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean, Time
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -74,13 +74,19 @@ class Admin(Base):
 class Event(Base):
     __tablename__ = "EVENT"
 
-    event_id = Column("Event_id", Integer, primary_key=True, autoincrement=True)
-    event_name = Column("Event_name", String(50))
-    event_date = Column("Event_date", Date)
-    event_type = Column("Event_type", Integer)
-    staff_id = Column("Staff_id", Integer, ForeignKey("ADMIN.Staff_id"))
+    # Event attributes intentionally match the exact DDL column names.
+    Event_id = Column("Event_id", Integer, primary_key=True, autoincrement=True)
+    Event_name = Column("Event_name", String(50))
+    Event_date = Column("Event_date", Date)
+    Event_type = Column("Event_type", Integer)
+    Staff_id = Column("Staff_id", Integer, ForeignKey("ADMIN.Staff_id"))
+    Venue_id = Column("Venue_id", Integer, ForeignKey("VENUE.Venue_id"))
+    # Nullable for legacy rows; new/updated events require values at the API.
+    Start_time = Column("Start_time", Time, nullable=True)
+    status = Column("status", Integer, nullable=True)
 
     admin = relationship("Admin")
+    venue = relationship("Venue")
     guestlist = relationship("Guestlist", back_populates="event")
     attendance = relationship("Attendance", back_populates="event")
 

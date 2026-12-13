@@ -12,7 +12,7 @@ router = APIRouter(
   tags=["Venues"]
 )
 
-@router.get("/", response_model=VenueResponse)
+@router.get("/", response_model=list[VenueResponse])
 def get_venues(db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
   statement = select(Venue)
 

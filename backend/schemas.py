@@ -1,6 +1,6 @@
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
-from datetime import date, datetime
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
+from datetime import date, datetime, time
 
 
 # Guest Schemas
@@ -72,18 +72,46 @@ class AdminUpdate(BaseModel):
 class DoorStaffCreate(BaseModel):
     staff_id : int
 
-#Event Schemas
-class EventCreate(BaseModel):
-    event_name : str
-    event_date : date
-    event_type : int
-    staff_id : int
+# Event data uses the exact DDL names; labels are a frontend concern.
+class EventWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-class EventUpdate(BaseModel):
-    event_name : str
-    event_date : date
-    event_type : int
-    staff_id : int
+    Event_name: str = Field(min_length=1, max_length=50)
+    Event_date: date
+    # Provisional mapping: 1 Rap, 2 EDM, 3 House, 4 R&B.
+    Event_type: int = Field(strict=True, ge=1, le=4)
+    Staff_id: int = Field(strict=True, gt=0)
+    Venue_id: int = Field(strict=True, gt=0)
+    Start_time: time
+    # 0 Canceled, 1 Scheduled, 2 Active, 3 Completed.
+    status: int = Field(strict=True, ge=0, le=3)
+
+    @field_validator("Event_name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("Start_time", mode="before")
+    @classmethod
+    def require_clock_time(cls, value):
+        if not isinstance(value, (str, time)):
+            raise ValueError("Start time must be a clock time, such as 22:00")
+        return value
+
+    @field_validator("Start_time")
+    @classmethod
+    def require_local_seconds(cls, value):
+        if value.tzinfo is not None or value.microsecond:
+            raise ValueError("Start time must be a local clock time with whole seconds")
+        return value
+
+
+class EventCreate(EventWrite):
+    pass
+
+
+class EventUpdate(EventWrite):
+    pass
 
 #Guestlist Schemas
 class GuestlistCreate(BaseModel):
@@ -175,9 +203,9 @@ class PromoterResponse(BaseModel):
 
 class VenueResponse(BaseModel):
     venue_id : int
-    address : int
-    capacity : int
-    venue_name : int
+    address : str | None
+    capacity : int | None
+    venue_name : str | None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -209,11 +237,14 @@ class DoorStaffResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class EventResponse(BaseModel):
-    event_id : int
-    event_name : str
-    event_date : date
-    event_type : int
-    staff_id : int
+    Event_id: int
+    Event_name: str | None
+    Event_date: date | None
+    Event_type: int | None
+    Staff_id: int | None
+    Venue_id: int | None
+    Start_time: time | None
+    status: int | None
 
     model_config = ConfigDict(from_attributes=True)
 

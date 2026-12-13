@@ -27,7 +27,7 @@ function FilterBar({
                     onChange = {(event) => onChange(filter.key, event.target.value)}
                     aria-label = {filter.label}
                 >
-                    <option alye = "">
+                    <option value = "">
                         {filter.placeholder}
                     </option>
 
