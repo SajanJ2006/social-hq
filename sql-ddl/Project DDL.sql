@@ -65,7 +65,7 @@ CREATE TABLE `EVENT`(
     -- API requires these values when creating or updating an event.
     Start_time TIME NULL,
     -- 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. No automatic transitions.
-    status INT NULL,
+    Status INT NULL,
     -- No event Capacity column: capacity belongs to VENUE.Capacity only.
     FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
     FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
