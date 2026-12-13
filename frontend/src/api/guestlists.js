@@ -1,7 +1,7 @@
 import { ApiError } from './client';
 import { GUESTLIST_STATUS_CODES, guestlistStatusName } from '../config/guestlists';
 
-function toEntry(data) {
+export function toGuestlistEntry(data) {
   if (!Number.isInteger(data?.entry_id) || !Number.isInteger(data.person_id) ||
       !Number.isInteger(data.event_id) || !(data.promoter_id === null || Number.isInteger(data.promoter_id)) ||
       !(data.status === null || Number.isInteger(data.status)) || typeof data.arrived !== 'boolean' ||
@@ -21,7 +21,7 @@ export async function loadGuestlists(request) {
       !promoters.every(promoter => Number.isInteger(promoter.promoter_id) && typeof promoter.name === 'string')) {
     throw new ApiError('The server returned invalid guestlist options.');
   }
-  return { guestlists: entries.map(toEntry), events, promoters };
+  return { guestlists: entries.map(toGuestlistEntry), events, promoters };
 }
 
 export async function lookupRegistrationGuest(request, phone) {
@@ -40,14 +40,14 @@ function statusCode(value) {
 }
 
 export async function createRegistration(request, data, reuseExistingGuest = false) {
-  return toEntry(await request(`/events/${data.event_id}/guestlist`, { method: 'POST', body: {
+  return toGuestlistEntry(await request(`/events/${data.event_id}/guestlist`, { method: 'POST', body: {
     guest: { fname: data.fname, lname: data.lname, phone: data.phone },
     promoter_id: data.promoter_id, status: statusCode(data.status), reuse_existing_guest: reuseExistingGuest,
   } }));
 }
 
 export async function updateRegistration(request, entry_id, data) {
-  return toEntry(await request(`/guestlist/${entry_id}`, { method: 'PUT', body: {
+  return toGuestlistEntry(await request(`/guestlist/${entry_id}`, { method: 'PUT', body: {
     event_id: data.event_id, promoter_id: data.promoter_id, status: statusCode(data.status),
   } }));
 }

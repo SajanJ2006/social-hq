@@ -28,7 +28,7 @@ def registration_setup(guests_setup):
         headers[key] = {'Authorization': 'Bearer ' + session['access_token']}
         promoter_ids[key] = session['promoter_id']
         people[key] = person
-    events = [Event(Event_name='Friday Test', Event_date=date(2026,12,18), status=1),
+    events = [Event(Event_name='Friday Test', Event_date=date(2026,12,18), status=2),
               Event(Event_name='Saturday Test', Event_date=date(2026,12,19), status=2)]
     db.add_all(events); db.commit()
     data = {'guest': {'fname': 'Sarah', 'lname': 'Guest', 'phone': '4035550101'},

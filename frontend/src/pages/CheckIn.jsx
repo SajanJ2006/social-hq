@@ -1,6 +1,8 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Users, UserCheck, Clock, TrendingUp, CheckCircle } from "lucide-react"
-import { useData } from "../context/DataContext"
+import { loadCheckIn, confirmArrival, MAX_GROUP_SIZE } from "../api/checkin"
+import { guestlistTotals } from "../config/guestlists"
+import LoadingState from "../components/LoadingState"
 import { useAuth } from "../context/AuthContext"
 import { ROLES } from "../config/permissions"
 
@@ -16,158 +18,155 @@ import Modal from "../components/Modal"
 
 function CheckIn() {
     
-    const { user } = useAuth()
-    
-    const { events, guestlists, setGuestLists, guests } = useData()
-    
-    const canCheckIn = user?.role === ROLES.MANAGER || user?.role === ROLES.DOOR_STAFF
-
-    const availableEvents = events.filter(event => event.status === "active")
-
-    const [selectedEventID, setSelectedEventID] = useState(String(availableEvents[0]?.id || ""))
-
+    const { user, request } = useAuth()
+    const canCheckIn = user?.roles?.some(role => [ROLES.MANAGER, ROLES.DOOR_STAFF].includes(role)) ?? false
+    const [events, setEvents] = useState([])
+    const [guestlists, setGuestLists] = useState([])
+    const [selectedEventID, setSelectedEventID] = useState("")
+    const selection = useRef("")
+    const loadAttempt = useRef(0)
+    const savedBeforeRefresh = useRef(false)
+    const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState("")
+    const [reload, setReload] = useState(0)
     const [search, setSearch] = useState("")
-
-    const [filters, setFilters] = useState({status: ""})
-
-    const [selectedEntry, setSelectedEntry ] = useState(null)
-
+    const [filters, setFilters] = useState({ status: "" })
+    const [selectedEntry, setSelectedEntry] = useState(null)
     const [groupSize, setGroupSize] = useState("1")
+    const [saving, setSaving] = useState(false)
+    const [confirmError, setConfirmError] = useState("")
+    const [blocked, setBlocked] = useState(false)
+    const inFlight = useRef(false)
 
-    const selectedEvent = availableEvents.find(event => event.id === Number(selectedEventID))
+    useEffect(() => {
+        let active = true
+        const attempt = ++loadAttempt.current
+        loadCheckIn(request, selection.current).then(data => {
+            if (active && attempt === loadAttempt.current) {
+                setEvents(data.events)
+                setGuestLists(data.guestlists)
+                selection.current = data.selectedEventID
+                setSelectedEventID(data.selectedEventID)
+                setLoadError("")
+                savedBeforeRefresh.current = false
+            }
+        }).catch(error => {
+            if (active && attempt === loadAttempt.current) {
+                setLoadError((savedBeforeRefresh.current ? "Arrival saved, but refreshing the guestlist failed. " : "") + error.message)
+            }
+        }).finally(() => {
+            if (active && attempt === loadAttempt.current) setLoading(false)
+        })
+        return () => { active = false }
+    }, [request, reload])
 
-    const eventGuestlists = selectedEvent ? guestlists.filter(entry => entry.event_id === selectedEvent.id) : []
-
-    const registrations = eventGuestlists.filter(entry => entry.status !== "cancelled")
-
-    const totalRegistrations = registrations.length
-
-    const totalArrivals = registrations.filter(entry => entry.arrived).length
-
-    const pendingArrivals = totalRegistrations - totalArrivals
-
-    const conversionRate = totalRegistrations > 0 ? ((totalArrivals / totalRegistrations) * 100).toFixed(1) : "0.0"
-
-    const totalAttendance = registrations.filter(entry => entry.arrived).reduce((total, entry) => total + (entry.group_size || 1), 0)
+    const availableEvents = events.filter(event => event.status === 2)
+    const selectedEvent = availableEvents.find(event => event.Event_id === Number(selectedEventID))
+    const eventGuestlists = selectedEvent ? guestlists.filter(entry => entry.event_id === selectedEvent.Event_id) : []
+    const totals = guestlistTotals(eventGuestlists)
+    const unavailable = loading || Boolean(loadError) || !selectedEvent
+    const totalRegistrations = unavailable ? "—" : totals.registrations
+    const totalArrivals = unavailable ? "—" : totals.arrivals
+    const pendingArrivals = unavailable ? "—" : totals.pending
+    const conversionRate = unavailable ? "—" : `${totals.conversion}%`
+    const arrivedEntries = eventGuestlists.filter(entry => entry.arrived)
+    const totalAttendance = arrivedEntries.some(entry => !Number.isInteger(entry.group_size) || entry.group_size < 1)
+        ? null : arrivedEntries.reduce((total, entry) => total + entry.group_size, 0)
+    const venueLabel = event => event.Venue_name || (event.Venue_id == null ? "Venue not set" : `Venue #${event.Venue_id}`)
 
     function getEntryStatus(entry) {
-
         if (entry.status === "cancelled") return "cancelled"
-
         if (entry.arrived) return "arrived"
-
-        return "registered"
+        return entry.status === "registered" ? "registered" : "unknown"
     }
 
-    function getGuest(entry) {
-
-        return guests.find(
-            guest => guest.person_id === entry.person_id
-        )
-    }
-
-    const checkInFilters = [
-        {
-            key: "status",
-            label: "Status",
-            placeholder: "All statuses",
-            options: [
-                { value: "registered", label: "Pending" },
-                { value: "arrived", label: "Arrived" },
-                { value: "cancelled", label: "Cancelled" }
-            ]
-        }
-    ]
+    const checkInFilters = [{
+        key: "status", label: "Status", placeholder: "All statuses",
+        options: [
+            { value: "registered", label: "Pending" },
+            { value: "arrived", label: "Arrived" },
+            { value: "cancelled", label: "Cancelled" }
+        ]
+    }]
 
     const filteredGuestlists = eventGuestlists.filter(entry => {
-
-        const guest = getGuest(entry)
-
         const query = search.trim().toLowerCase()
-
         const phoneQuery = query.replace(/\D/g, "")
-
-        const matchesSearch = entry.guest_name.toLowerCase().includes(query) || entry.promoter_name.toLowerCase().includes(query) || (phoneQuery.length > 0 && (guest?.phone || "").replace(/\D/g, "").includes(phoneQuery))
-
-        const matchesStatus = !filters.status || getEntryStatus(entry) === filters.status
-
+        const matchesSearch = entry.guest_name.toLowerCase().includes(query) ||
+            entry.promoter_name.toLowerCase().includes(query) ||
+            (phoneQuery.length > 0 && (entry.phone || "").replace(/\D/g, "").includes(phoneQuery))
+        const matchesStatus = !filters.status || (filters.status === "arrived" ? entry.arrived : getEntryStatus(entry) === filters.status)
         return matchesSearch && matchesStatus
     })
 
     function handleSelectEvent(event) {
-
+        if (inFlight.current) return
+        ++loadAttempt.current
+        selection.current = event.target.value
         setSelectedEventID(event.target.value)
-
         setSearch("")
-
         setFilters({ status: "" })
-
         setSelectedEntry(null)
+        setLoading(true)
+        setLoadError("")
+        setReload(value => value + 1)
     }
 
     function handleFilterChange(key, value) {
-
-        setFilters(previous => ({
-            ...previous,
-            [key]: value
-        }))
+        setFilters(previous => ({ ...previous, [key]: value }))
     }
 
     function handleOpenCheckIn(entry) {
-
-        if (!canCheckIn || !selectedEvent) return
-
-        if (entry.event_id !== selectedEvent.id) return
-
-        if (entry.arrived || entry.status === "cancelled") return
-
+        if (!canCheckIn || unavailable || !selectedEvent || entry.event_id !== selectedEvent.Event_id ||
+            entry.arrived || entry.status !== "registered") return
         setSelectedEntry(entry)
-
         setGroupSize("1")
+        setConfirmError("")
+        setBlocked(false)
     }
 
     function handleCloseCheckIn() {
-
+        if (inFlight.current) return
         setSelectedEntry(null)
-
         setGroupSize("1")
+        setConfirmError("")
+        setBlocked(false)
     }
 
-    function handleConfirmCheckIn(event) {
-
+    async function handleConfirmCheckIn(event) {
         event.preventDefault()
-
-        if (!canCheckIn || !selectedEntry || !selectedEvent) return
-
+        if (inFlight.current || blocked || !canCheckIn || !selectedEntry || !selectedEvent) return
         const size = Number(groupSize)
-
-        if (!Number.isInteger(size) || size < 1) {
-
-            alert("Please enter a valid group size.")
-
+        if (!Number.isSafeInteger(size) || size < 1 || size > MAX_GROUP_SIZE) {
+            setConfirmError("Please enter a valid whole-number group size.")
             return
         }
-
-        const checkInTime = new Date().toISOString()
-
-        setGuestLists(previous => previous.map(entry => {
-
-            if (
-                entry.entry_id !== selectedEntry.entry_id ||
-                entry.event_id !== selectedEvent.id ||
-                entry.arrived ||
-                entry.status === "cancelled"
-            ) return entry
-
-            return {
-                ...entry,
-                arrived: true,
-                group_size: size,
-                check_in_time: checkInTime
+        inFlight.current = true
+        setSaving(true)
+        setConfirmError("")
+        try {
+            const attendance = await confirmArrival(request, selectedEntry, size)
+            // Use saved server values, including the server-assigned arrival time.
+            setGuestLists(previous => previous.map(entry => entry.entry_id === selectedEntry.entry_id
+                ? { ...entry, arrived: true, attendance_id: attendance.attendance_id,
+                    group_size: attendance.group_size, check_in_time: attendance.check_in_time }
+                : entry))
+            setSelectedEntry(null)
+            setGroupSize("1")
+            savedBeforeRefresh.current = true
+            setReload(value => value + 1)
+        } catch (error) {
+            const uncertain = !error.status || error.status >= 500
+            setConfirmError(error.message + (uncertain
+                ? " Reload the guestlist before retrying because the arrival may already have been saved." : ""))
+            if (error.status !== 422) {
+                setBlocked(true)
+                setReload(value => value + 1)
             }
-        }))
-
-        handleCloseCheckIn()
+        } finally {
+            inFlight.current = false
+            setSaving(false)
+        }
     }
 
     const columns = [
@@ -177,7 +176,7 @@ function CheckIn() {
             render: entry => (
                 <div className = "table-primary-cell">
                     <strong>{entry.guest_name}</strong>
-                    <span>{getGuest(entry)?.phone || "No phone number"}</span>
+                    <span>{entry.phone || "No phone number"}</span>
                 </div>
             )
         },
@@ -189,13 +188,13 @@ function CheckIn() {
             key: "status",
             label: "Status",
             render: entry => (
-                <StatusBadge status = {getEntryStatus(entry)} />
+                <StatusBadge status = {getEntryStatus(entry)} label = {{ registered: "Pending", arrived: "Arrived", cancelled: "Cancelled", unknown: "Unknown" }[getEntryStatus(entry)]} />
             )
         },
         {
             key: "group_size",
             label: "Group Size",
-            render: entry => entry.arrived ? entry.group_size || 1: "—"
+            render: entry => entry.arrived ? entry.group_size ?? "—" : "—"
         },
         {
             key: "check_in_time",
@@ -209,10 +208,10 @@ function CheckIn() {
                 <ActionButton
                     icon = {CheckCircle}
                     variant = {entry.arrived ? "secondary" : "primary"}
-                    disabled = {!canCheckIn || entry.arrived || entry.status === "cancelled"}
+                    disabled = {!canCheckIn || unavailable || saving || entry.arrived || entry.status !== "registered"}
                     onClick = {() => handleOpenCheckIn(entry)}
                 >
-                    {entry.arrived ? "Checked In" : entry.status === "cancelled" ? "Cancelled" : "Check In"}
+                    {entry.arrived ? "Checked In" : entry.status === "cancelled" ? "Cancelled" : entry.status === "registered" ? "Check In" : "Unavailable"}
                 </ActionButton>
             )
         }
@@ -234,10 +233,11 @@ function CheckIn() {
                     type = "select"
                     value = {selectedEventID}
                     onChange = {handleSelectEvent}
+                    disabled = {loading || saving || availableEvents.length === 0 || Boolean(loadError)}
                     placeholder = "Select an active event"
                     options = {availableEvents.map(event => ({
-                        value: event.id,
-                        label: `${event.name} — ${event.venue}`
+                        value: event.Event_id,
+                        label: `${event.Event_name || `Event #${event.Event_id}`} — ${venueLabel(event)}`
                     }))}
                 />
 
@@ -246,12 +246,12 @@ function CheckIn() {
 
                         <StatusBadge status = "active" />
 
-                        <span>{selectedEvent.venue}</span>
+                        <span>{venueLabel(selectedEvent)}</span>
 
                         <span>•</span>
 
                         <span>
-                            {new Date(`${selectedEvent.date}T00:00:00`).toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"})}
+                            {selectedEvent.Event_date ? new Date(`${selectedEvent.Event_date}T00:00:00`).toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : "Date not set"}
                         </span>
 
 
@@ -273,7 +273,7 @@ function CheckIn() {
                 <StatCard
                     title = "Arrivals"
                     value = {totalArrivals}
-                    description = {`${totalAttendance} ${totalAttendance === 1 ? "person" : "people"} admitted`}
+                    description = {unavailable ? "Attendance unavailable" : totalAttendance === null ? "Admitted total unavailable" : `${totalAttendance} ${totalAttendance === 1 ? "person" : "people"} admitted`}
                     icon = {UserCheck}
                     color = "green"
                 />
@@ -288,7 +288,7 @@ function CheckIn() {
 
                 <StatCard
                     title = "Conversion Rate"
-                    value = {`${conversionRate}%`}
+                    value = {conversionRate}
                     description = "Registrations to arrivals"
                     icon = {TrendingUp}
                     color = "red"
@@ -309,7 +309,7 @@ function CheckIn() {
                     </div>
 
                     <span className = "management-record-count">
-                        {filteredGuestlists.length} of {eventGuestlists.length} entries
+                        {unavailable ? "—" : `${filteredGuestlists.length} of ${eventGuestlists.length} entries`}
                     </span>
 
                 </div>
@@ -331,13 +331,18 @@ function CheckIn() {
 
                 </div>
 
-                <DataTable
+                {loading ? <LoadingState title="Loading check-in…" /> : loadError ? (
+                    <div role="alert">
+                        <p>{loadError}</p>
+                        <ActionButton onClick={() => { ++loadAttempt.current; setLoading(true); setReload(value => value + 1) }}>Retry</ActionButton>
+                    </div>
+                ) : <DataTable
                     columns = {columns}
                     rows = {filteredGuestlists}
                     rowKey = "entry_id"
-                    emptyMessage = "No guests found"
-                    emptyDescription = "Select an active event or adjust your search."
-                />
+                    emptyMessage = {availableEvents.length === 0 ? "No active events" : "No guests found"}
+                    emptyDescription = {availableEvents.length === 0 ? "An event must be Active before guests can check in." : "Select an active event or adjust your search."}
+                />}
 
             </div>
 
@@ -354,6 +359,7 @@ function CheckIn() {
                     <form
                         className = "form-layout"
                         onSubmit = {handleConfirmCheckIn}
+                        aria-busy = {saving}
                     >
 
                         <div className = "check-in-guest-summary">
@@ -371,24 +377,31 @@ function CheckIn() {
                             name = "group_size"
                             type = "number"
                             value = {groupSize}
-                            onChange = {event => setGroupSize(event.target.value)}
+                            onChange = {event => { setGroupSize(event.target.value); setConfirmError("") }}
+                            disabled = {saving || blocked}
                             min = {1}
+                            max = {MAX_GROUP_SIZE}
                             step = {1}
                             hint = "Total people entering, including the registered guest."
                             required
                         />
+
+                        {confirmError && <p className="form-error" role="alert">{confirmError}</p>}
 
                         <div className = "form-actions">
 
                             <ActionButton
                                 variant = "secondary"
                                 onClick = {handleCloseCheckIn}
+                                disabled = {saving}
                             >
                                 Cancel
                             </ActionButton>
 
                             <ActionButton
                                 type = "submit"
+                                loading = {saving}
+                                disabled = {blocked}
                                 icon = {CheckCircle}
                             >
                                 Confirm Arrival

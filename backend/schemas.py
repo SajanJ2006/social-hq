@@ -246,7 +246,8 @@ class DoorStaffCreate(BaseModel):
 
 #Check In schema
 class CheckInRequest(BaseModel):
-    group_size: int = Field(strict=True, gt=0)
+    model_config = ConfigDict(extra="forbid")
+    group_size: int = Field(strict=True, gt=0, le=2147483647)
 
 
 #Responses
@@ -334,8 +335,20 @@ class GuestlistResponse(BaseModel):
     event_name: str
     promoter_name: str
     arrived: bool
+    attendance_id: int | None = None
+    group_size: int | None = None
+    check_in_time: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class CheckInEventResponse(BaseModel):
+    Event_id: int
+    Event_name: str | None
+    Event_date: date | None
+    Venue_id: int | None
+    Venue_name: str | None
+    status: int
+
 
 class AttendanceResponse(BaseModel):
     attendance_id : int

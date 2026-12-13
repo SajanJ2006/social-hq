@@ -5,8 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from database import get_db
-from models import Promoter, Guestlist, Attendance, Conversion
-from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest, RegistrationPhone, AttendanceResponse
+from models import Promoter, Guestlist, Attendance, Conversion, Event, Venue
+from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest, RegistrationPhone, AttendanceResponse, CheckInEventResponse
 from routers.auth import get_current_user, require_manager_or_door_staff
 from guestlist_service import (REGISTERED, require_registration_user, find_entry, list_entries,
     entry_response, has_arrived, select_promoter, validate_event, check_duplicate,
@@ -18,6 +18,15 @@ router = APIRouter(prefix="/guestlist", tags=["Guestlist"])
 @router.get("/", response_model=list[GuestlistResponse])
 def get_guestlists(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
     return list_entries(db, user)
+
+
+@router.get("/check-in/events", response_model=list[CheckInEventResponse])
+def check_in_events(db: Session = Depends(get_db), user: dict = Depends(require_manager_or_door_staff)):
+    # Door staff need event/venue labels, not venue-management access.
+    return db.execute(select(Event.Event_id, Event.Event_name, Event.Event_date,
+        Event.Venue_id, Venue.venue_name.label("Venue_name"), Event.status).outerjoin(
+        Venue, Event.Venue_id == Venue.venue_id).where(Event.status == 2)
+        .order_by(Event.Event_date, Event.Event_id)).mappings().all()
 
 
 @router.get("/promoters")
@@ -82,6 +91,11 @@ def check_in_guest(entry_id: int, data: CheckInRequest, db: Session = Depends(ge
                    user: dict = Depends(require_manager_or_door_staff)):
     with registration_transaction(db):
         entry = find_entry(db, entry_id, user, lock=True)
+        event = db.scalar(select(Event).where(Event.Event_id == entry.event_id).with_for_update())
+        if event is None:
+            raise HTTPException(status_code=404, detail="Event not found")
+        if event.status != 2:  # EVENT Active; distinct from GUESTLIST Registered (1).
+            raise HTTPException(status_code=409, detail="Guests can only check in while the event is Active")
         if has_arrived(db, entry):
             raise HTTPException(status_code=409, detail="Guest has already been checked in")
         if entry.status != REGISTERED:

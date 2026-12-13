@@ -70,6 +70,31 @@ statistics refresh on loading and successful writes, without live polling.
 
 Backend routes and Sachit's duplicate-prevention migration are documented in
 backend/README.md. The new migration adds no columns and rewrites no statuses.
-The separate Check-in page, Promoters page and Dashboard still use their existing demo
-data. Blackbook's attendance/history connection also remains pending. Creating a guest
+The Promoters page and Dashboard still use their existing demo data.
+Check-in integration is documented below. Blackbook's attendance/history connection also remains pending. Creating a guest
 through registration makes it visible when Blackbook next loads from the API.
+
+
+## Check-in (approved 2026-12-13)
+
+Check-in no longer uses DataProvider's mock events/guests/guestlists. It loads operational
+active-event metadata from /guestlist/check-in/events, then the selected event's real
+registrations from /events/{event_id}/guestlist. Managers and door staff have access;
+door staff do not need venue-management or Blackbook permissions.
+
+The existing design and controls are retained. Confirm Arrival posts a numeric group_size
+to /guestlist/{entry_id}/arrive and displays the saved group size and server timestamp.
+Backend validation also enforces Active-only events (status 2) and rejects duplicate or
+cancelled registrations. Group size includes the registered guest. Arrivals/conversion
+count registrations, while admitted people sum actual group sizes; cancellation after
+check-in does not erase those results. Missing historical sizes/times are not fabricated.
+
+Loading/saving/error states do not fall back to mock data. A pending confirmation prevents
+duplicate submissions, event switching and closing the modal. Conflict/uncertain results
+reload server state without automatic write retries. A successful arrival whose refresh
+fails is explicitly reported as saved. Reloading the browser still requires signing in
+again, after which saved arrivals reload. Event switching reloads its guestlist; there is
+no cross-session live polling. No active events produces an empty-state message.
+
+No new migration is introduced here; verify the previous migrations with Sachit. Promoters,
+Dashboard analytics and Blackbook attendance/history connections remain unfinished.

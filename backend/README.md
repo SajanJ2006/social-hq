@@ -90,8 +90,8 @@ The existing Blackbook layout, profile forms, search, grid/list views and birthd
 summaries are retained. Load/save failures are shown without inventing saved guests.
 Blackbook does not combine server guest IDs with the other screens' demo guestlist
 records: registration/attendance metrics and history are marked unconnected, and guest
-deletion is disabled until a separate implementation. Guestlist integration is documented below. Check-in and Promoters screens still
-use their existing mock data; Blackbook history remains a separate connection.
+deletion is disabled until a separate implementation. Guestlist and Check-in integration are documented below. Promoters still uses mock
+data; Blackbook history remains a separate connection.
 
 Guest regression tests use isolated SQLite with the committed DDL's unique email/phone
 constraints mirrored in the fixture. They verify persistence, nullable fields, conflicts,
@@ -126,7 +126,7 @@ notes, birthday or email. There is no automatic creation of login accounts.
 - GET /guestlist/{entry_id}/conversion: authorized list of linked conversion records.
 - POST /guestlist/{entry_id}/arrive (201): manager/door staff only, positive integer
   group_size; creates ATTENDANCE and CONVERSION atomically and rejects repeated check-in.
-  This backend route is ready; the separate Check-in UI is still demo-backed.
+  The Check-in UI uses this route; only Active events (EVENT status 2) can admit guests.
 
 Guestlist response status stays an integer. The UI displays readable labels and maps
 writes to the PROVISIONAL codes 0 Cancelled / 1 Registered. These are independent of
@@ -169,3 +169,46 @@ privacy, duplicate enforcement, deletion after arrival, cancellation and atomic 
 They do not verify MySQL concurrency or execute the migration on Sachit's database.
 Dashboard/Promoters analytics and their older stored procedures remain a separate,
 unconnected feature and must adopt the same cancellation policy when connected.
+
+
+## Check-in (approved 2026-12-13)
+
+The existing Check-in UI now uses actual events, guestlist contacts and attendance.
+Managers and door staff can use it; promoter-only accounts cannot admit guests.
+GET /guestlist/check-in/events supplies only Active events (status 2), with Event_id,
+Event_name, Event_date, Venue_id, Venue_name and status. Door staff do not gain general
+venue-management or Blackbook access. Event status remains manually set through Events;
+scheduled/completed/cancelled/unset events cannot accept check-ins, even via direct API.
+The POST route rechecks and locks the event row when admitting a guest.
+
+The screen reads GET /events/{event_id}/guestlist for the selected event. Guestlist
+responses now also include attendance_id, group_size and check_in_time, all nullable
+for records without known attendance details. Explicit CONVERSION links are preferred;
+legacy attendance matched by guest/event is supported. If legacy data contains multiple
+attendance records, the earliest recorded ID is used deterministically; review those
+records rather than interpreting them as additional registrations. No missing size or
+time is fabricated. Private notes/email/birthday are not exposed in these responses.
+
+POST /guestlist/{entry_id}/arrive accepts only {"group_size":3}. It requires a strict
+positive integer fitting SQL INT (maximum 2147483647). Guest/event identity comes from
+the registration and the timestamp comes from the server, using the existing local
+DATETIME convention without a new timezone policy. Duplicate, cancelled, unknown-status
+or inactive-event admissions are rejected. ATTENDANCE and CONVERSION save atomically.
+
+The UI retains its existing design, event picker, search/filter controls, table and
+confirmation modal. Saves use the returned attendance values; repeated submissions and
+closing/switching events during a save are blocked. Conflicts refresh the guestlist and
+require closing the stale confirmation before retrying. A confirmed save followed by a
+failed refresh is reported as saved, without silently repeating the write. The screen
+refreshes on load, event selection and saves/conflicts, with no automatic live polling.
+
+Arrivals count registered guests who checked in. People admitted sums their saved group
+sizes, including the registered guest. A group of three is one arrived registration and
+three people admitted. Cancellation after arrival retains both measures. Unknown legacy
+sizes/times stay blank and incomplete admitted totals are shown as unavailable.
+
+No new SQL migration is required for this slice: the attendance fields already exist.
+Sachit must still verify the deployed schema and the prior event-field and guestlist
+uniqueness migrations. Automated tests and browser verification use an isolated database;
+live MySQL connectivity, deployed constraints and concurrent MySQL behavior remain
+unverified. Dashboard/Promoters analytics and Blackbook history are still separate work.

@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import date
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import aliased, selectinload
 
@@ -64,17 +64,28 @@ def has_arrived(db, entry):
 
 def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
     promoter_person = aliased(Person)
+    arrival = aliased(Attendance)
+    # Prefer explicitly linked attendance; support legacy direct attendance too.
+    # First recorded attendance wins deterministically if legacy data has duplicates.
+    linked_arrival_id = select(Conversion.attendance_id).where(
+        Conversion.entry_id == Guestlist.entry_id
+    ).order_by(Conversion.attendance_id).limit(1).correlate(Guestlist).scalar_subquery()
+    direct_arrival_id = select(Attendance.attendance_id).where(
+        Attendance.person_id == Guestlist.person_id, Attendance.event_id == Guestlist.event_id
+    ).order_by(Attendance.attendance_id).limit(1).correlate(Guestlist).scalar_subquery()
     attendance_exists = select(Attendance.attendance_id).where(
         Attendance.person_id == Guestlist.person_id, Attendance.event_id == Guestlist.event_id
     ).exists()
     conversion_exists = select(Conversion.entry_id).where(Conversion.entry_id == Guestlist.entry_id).exists()
     statement = select(Guestlist, Person.fname, Person.lname, Person.phone, Event.Event_name,
         Promoter.alias, promoter_person.fname, promoter_person.lname,
-        (attendance_exists | conversion_exists).label("arrived")
+        (attendance_exists | conversion_exists).label("arrived"),
+        arrival.attendance_id, arrival.group_size, arrival.check_in_time
     ).outerjoin(Person, Guestlist.person_id == Person.person_id).outerjoin(
         Event, Guestlist.event_id == Event.Event_id).outerjoin(
         Promoter, Guestlist.promoter_id == Promoter.promoter_id).outerjoin(
-        promoter_person, Promoter.person_id == promoter_person.person_id)
+        promoter_person, Promoter.person_id == promoter_person.person_id).outerjoin(
+        arrival, arrival.attendance_id == func.coalesce(linked_arrival_id, direct_arrival_id))
     statement = scope_entries(statement, user)
     if event_id is not None:
         statement = statement.where(Guestlist.event_id == event_id)
@@ -84,14 +95,14 @@ def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
         statement = statement.where(Guestlist.promoter_id == promoter_id)
     rows = db.execute(statement.order_by(Guestlist.entry_id.desc())).all()
     result = []
-    for entry, fname, lname, phone, event_name, alias, promoter_fname, promoter_lname, arrived in rows:
+    for entry, fname, lname, phone, event_name, alias, promoter_fname, promoter_lname, arrived, attendance_id, group_size, check_in_time in rows:
         guest_name = " ".join(value for value in (fname, lname) if value) or f"Guest #{entry.person_id}"
         promoter_name = " ".join(value for value in (promoter_fname, promoter_lname) if value) or alias or f"Promoter #{entry.promoter_id}"
         result.append(dict(entry_id=entry.entry_id, date_added=entry.date_added, status=entry.status,
             promoter_id=entry.promoter_id, person_id=entry.person_id, event_id=entry.event_id,
             fname=fname, lname=lname, phone=phone, guest_name=guest_name,
             event_name=event_name or f"Event #{entry.event_id}", promoter_name=promoter_name,
-            arrived=bool(arrived)))
+            arrived=bool(arrived), attendance_id=attendance_id, group_size=group_size, check_in_time=check_in_time))
     return result
 
 
