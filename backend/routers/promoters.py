@@ -76,22 +76,15 @@ def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session
             detail="Failed to update promoter"
         )
 
-@router.get("/{promoter_id}/guestlist", response_model=GuestlistResponse)
-def get_guestlist(promoter_id:int, db : Session = Depends(get_db)):
-    promoter = db.get(Promoter, promoter_id)
-
-    if promoter is None:
-        db.rollback()
-        raise HTTPException(
-            status_code=404,
-            detail="Failed to find promoter"
-        )
-
-    statement = select(Guestlist).where(Guestlist.promoter_id == promoter_id)
-
-    guestlist = db.scalars(statement).all()
-
-    return guestlist
+@router.get("/{promoter_id}/guestlist", response_model=list[GuestlistResponse])
+def get_guestlist(promoter_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    from guestlist_service import require_registration_user, list_entries
+    require_registration_user(current_user)
+    if "manager" not in current_user["roles"] and promoter_id != current_user.get("promoter_id"):
+        raise HTTPException(status_code=403, detail="You cannot view another promoter's registrations")
+    if db.get(Promoter, promoter_id) is None:
+        raise HTTPException(status_code=404, detail="Promoter not found")
+    return list_entries(db, current_user, promoter_id=promoter_id)
 
 @router.get("/{promoter_id}/reservations", response_model=list[ReservationResponse])
 def get_responses(promoter_id:int, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):

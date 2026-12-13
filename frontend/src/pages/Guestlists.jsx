@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Users, UserCheck, Clock, TrendingUp, Plus, Pencil, Trash2 } from 'lucide-react'
 import PageHeader from "../components/PageHeader";
 import StatCard from "../components/StatCard";
 import ActionButton from "../components/ActionButton";
-import { useData } from "../context/DataContext";
+import LoadingState from "../components/LoadingState";
+import { loadGuestlists, lookupRegistrationGuest, createRegistration, updateRegistration, deleteRegistration } from "../api/guestlists";
+import { guestlistTotals } from "../config/guestlists";
 import GuestlistFormModal from "../components/GuestlistFormModal";
 import SearchBar from "../components/SearchBar";
 import FilterBar from "../components/FilterBar";
@@ -15,13 +17,33 @@ import { ROLES } from "../config/permissions";
 
 function Guestlists() {
 
-    const { user } = useAuth()
+    const { user, request } = useAuth()
 
-    const isManager = user?.role === ROLES.MANAGER
+    const isManager = user?.roles?.includes(ROLES.MANAGER)
 
-    const isPromoter = user?.role === ROLES.PROMOTER
+    const isPromoter = !isManager && user?.roles?.includes(ROLES.PROMOTER)
 
-    const { guestlists, setGuestLists, guests, setGuests } = useData()
+    const [guestlists, setGuestLists] = useState([])
+    const [events, setEvents] = useState([])
+    const [promoters, setPromoters] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState("")
+    const [reload, setReload] = useState(0)
+    const [deleting, setDeleting] = useState(false)
+    const [deleteError, setDeleteError] = useState("")
+    const deleteInFlight = useRef(false)
+
+    useEffect(() => {
+        let active = true
+        loadGuestlists(request).then(data => {
+            if (active) {
+                setGuestLists(data.guestlists); setEvents(data.events); setPromoters(data.promoters); setLoadError("")
+            }
+        }).catch(error => {
+            if (active) { setGuestLists([]); setLoadError(error.message) }
+        }).finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
+    }, [request, reload])
 
     const [search, setSearch] = useState("")
 
@@ -35,15 +57,12 @@ function Guestlists() {
 
     const scopedGuestlists = guestlists.filter(entry => isManager || (isPromoter && user?.promoterID != null && Number(entry.promoter_id) === Number(user.promoterID)))
 
-    const registrations = scopedGuestlists.filter(entry => entry.status !== "cancelled")
-
-    const totalRegistrations = registrations.length
-
-    const totalArrivals = registrations.filter(entry => entry.arrived).length
-
-    const pendingArrivals = totalRegistrations - totalArrivals
-
-    const conversionRate = totalRegistrations > 0 ? ((totalArrivals / totalRegistrations) * 100).toFixed(1) : "0.0"
+    const totals = guestlistTotals(scopedGuestlists)
+    const unavailable = loading || Boolean(loadError)
+    const totalRegistrations = unavailable ? "—" : totals.registrations
+    const totalArrivals = unavailable ? "—" : totals.arrivals
+    const pendingArrivals = unavailable ? "—" : totals.pending
+    const conversionRate = unavailable ? "—" : `${totals.conversion}%`
 
     const guestlistFilters = [
         {
@@ -84,7 +103,7 @@ function Guestlists() {
     function getEntryStatus(entry) {
         if (entry.status === "cancelled") return "cancelled"
         if (entry.arrived) return "arrived"
-        return "registered"
+        return entry.status === "registered" ? "registered" : "unknown"
     }
 
     const filteredGuestlists = scopedGuestlists.filter(entry => {
@@ -101,7 +120,7 @@ function Guestlists() {
             !filters.promoter || entry.promoter_name === filters.promoter
     
         const matchesStatus =
-            !filters.status || getEntryStatus(entry) === filters.status
+            !filters.status || (filters.status === "arrived" ? entry.arrived : getEntryStatus(entry) === filters.status)
     
         return matchesSearch && matchesEvent && matchesPromoter && matchesStatus
     })
@@ -125,112 +144,51 @@ function Guestlists() {
         return isManager || (isPromoter && user?.promoterID != null && Number(entry.promoter_id) === Number(user.promoterID))
     }
 
-    function handleCreateGuestlist(formData) {
+    async function handleCreateGuestlist(formData) {
         if (!canManageEntry(formData)) return
-
-        const existingGuest = guests.find(
-            guest => guest.phone === formData.phone
-        )
-
-        if (existingGuest) {
-
-            const existingName = `${existingGuest.fname} ${existingGuest.lname}`
-
-            if (existingName.toLowerCase() !== formData.guest_name.toLowerCase()) {
-
-                const confirmed = window.confirm(
-                    `This phone number belongs to ${existingName}. Use their existing guest profile?`
-                )
-
-                if (!confirmed) return
+        const existing = await lookupRegistrationGuest(request, formData.phone)
+        let reuseExisting = false
+        if (existing) {
+            const name = `${existing.fname || ""} ${existing.lname || ""}`.trim()
+            if (name.toLowerCase() !== formData.guest_name.toLowerCase()) {
+                reuseExisting = window.confirm(`This phone number belongs to ${name || "an existing guest"}. Use their existing guest profile without editing it?`)
+                if (!reuseExisting) return
             }
         }
-
-        const personID = existingGuest ? existingGuest.person_id : Math.max(0, ...guests.map(guest => guest.person_id)) + 1
-
-        const duplicate = guestlists.some(entry => entry.person_id === personID && entry.event_id === formData.event_id)
-
-        if (duplicate) {
-            alert("This guest is already registered for this event.")
-            return
-        }
-
-        const guest = existingGuest || {
-            person_id: personID,
-            fname: formData.fname,
-            lname: formData.lname,
-            phone: formData.phone
-        }
-
-        if (!existingGuest) {
-            setGuests(previous => [...previous, guest])
-        }
-
-        const newID = Math.max(0, ...guestlists.map(entry => entry.entry_id)) + 1
-
-        const newEntry = {
-            ...formData,
-            ...guest,
-            guest_name: `${guest.fname} ${guest.lname}`,
-            entry_id: newID,
-            date_added: new Date().toLocaleDateString("en-CA"),
-            arrived: false
-        }
-
-        setGuestLists(previous => [
-            ...previous,
-            newEntry
-        ])
-
+        const saved = await createRegistration(request, formData, reuseExisting)
+        setGuestLists(previous => [...previous, saved])
         setIsCreateOpen(false)
         setSearch("")
         handleResetFilters()
     }
 
     function handleEditGuestlist(entry) {
-        if (!canManageEntry(entry)) return
-        const guest = guests.find(
-            guest => guest.person_id === entry.person_id
-        )
-
-        setEditingEntry({
-            ...entry,
-            fname: guest?.fname || "",
-            lname: guest?.lname || "",
-            phone: guest?.phone || ""
-        })
+        if (canManageEntry(entry)) setEditingEntry(entry)
     }
 
-    function handleUpdateGuestlist(formData) {
-        if (!editingEntry) return
-        
-        if (!canManageEntry(editingEntry)) return
-
-        if (!canManageEntry(formData)) return
-
-
-
-        const duplicate = guestlists.some(entry => entry.entry_id !== editingEntry.entry_id && entry.person_id === editingEntry.person_id && entry.event_id === formData.event_id)
-
-        if (duplicate) {
-            alert("This guest is already registered for this event.")
-            return
-        }
-
-        setGuestLists(previous => previous.map(entry => entry.entry_id === editingEntry.entry_id? {...entry, event_id: formData.event_id, event_name: formData.event_name, promoter_id: formData.promoter_id, promoter_name: formData.promoter_name, status: formData.status}: entry))
-
+    async function handleUpdateGuestlist(formData) {
+        if (!editingEntry || !canManageEntry(editingEntry) || !canManageEntry(formData)) return
+        const saved = await updateRegistration(request, editingEntry.entry_id, formData)
+        setGuestLists(previous => previous.map(entry => entry.entry_id === saved.entry_id ? saved : entry))
         setEditingEntry(null)
     }
 
-    function handleDeleteGuestlist() {
-        
-        if (!deletingEntry || deletingEntry.arrived) return
-        if (!canManageEntry(deletingEntry)) return
-
-        setGuestLists(previous => previous.filter(entry => entry.entry_id !== deletingEntry.entry_id))
-
-        setDeletingEntry(null)
-
+    async function handleDeleteGuestlist() {
+        if (!deletingEntry || deletingEntry.arrived || !canManageEntry(deletingEntry) || deleteInFlight.current) return
+        deleteInFlight.current = true
+        setDeleting(true)
+        setDeleteError("")
+        try {
+            await deleteRegistration(request, deletingEntry.entry_id)
+            setGuestLists(previous => previous.filter(entry => entry.entry_id !== deletingEntry.entry_id))
+            setDeletingEntry(null)
+        } catch (error) {
+            setDeleteError(error.message)
+            if (error.status === 409) setReload(value => value + 1)
+        } finally {
+            deleteInFlight.current = false
+            setDeleting(false)
+        }
     }
 
     const columns = [
@@ -255,19 +213,19 @@ function Guestlists() {
     {
         key: "date_added",
         label: "Date Added",
-        render: entry => new Date(
+        render: entry => entry.date_added ? new Date(
             `${entry.date_added}T00:00:00`
         ).toLocaleDateString("en-US", {
             month: "short",
             day: "numeric",
             year: "numeric"
-        })
+        }) : "Not set"
     },
     {
         key: "status",
         label: "Status",
         render: entry => (
-            <StatusBadge status={getEntryStatus(entry)} />
+            <StatusBadge status={getEntryStatus(entry)} label={{ registered: "Registered", cancelled: "Cancelled", arrived: "Arrived", unknown: "Unknown" }[getEntryStatus(entry)]} />
         )
     },
     {
@@ -291,7 +249,7 @@ function Guestlists() {
                     className = "table-action-button table-action-danger"
                     title = "Delete guestlist entry"
                     aria-label = "Delete guestlist entry"
-                    onClick = {() => setDeletingEntry(entry)}
+                    onClick = {() => { setDeleteError(""); setDeletingEntry(entry) }}
                     disabled = {entry.arrived}
                 >
                     <Trash2 size = {16} />
@@ -313,6 +271,7 @@ function Guestlists() {
             >
                 <ActionButton 
                     icon = {Plus}
+                    disabled = {unavailable || events.length === 0 || promoters.length === 0}
                     onClick = {() => setIsCreateOpen(true)}
                 >
                     Add Guest
@@ -347,7 +306,7 @@ function Guestlists() {
 
                 <StatCard
                     title = "Conversion Rate"
-                    value = {`${conversionRate}%`}
+                    value = {conversionRate}
                     description = "Registrations to arrivals"
                     icon = {TrendingUp}
                     color = "red"
@@ -365,7 +324,7 @@ function Guestlists() {
                     </div>
 
                     <span className = "management-record-count">
-                        {filteredGuestlists.length} of {scopedGuestlists.length} entries
+                        {unavailable ? "—" : `${filteredGuestlists.length} of ${scopedGuestlists.length} entries`}
                     </span>
                 </div>
 
@@ -385,13 +344,18 @@ function Guestlists() {
                     />
                 </div>
 
-                <DataTable
+                {loading ? <LoadingState title="Loading guestlists…" /> : loadError ? (
+                    <div role="alert">
+                        <p>{loadError}</p>
+                        <ActionButton onClick={() => { setLoading(true); setReload(value => value + 1) }}>Retry</ActionButton>
+                    </div>
+                ) : <DataTable
                     columns = {columns}
                     rows = {filteredGuestlists}
                     rowKey = "entry_id"
                     emptyMessage = "No guestlist entry found."
                     emptyDescription = "Try adjusting your search or filters."
-                />
+                />}
 
             </div>
 
@@ -401,6 +365,8 @@ function Guestlists() {
                     onClose = {() => setIsCreateOpen(false)}
                     onSubmit = {handleCreateGuestlist}
                     assignedPromoterID = {isPromoter ? user.promoterID : null}
+                    events = {events}
+                    promoters = {promoters}
                 />
             )}
 
@@ -412,12 +378,16 @@ function Guestlists() {
                     onClose = {() => setEditingEntry(null)}
                     onSubmit = {handleUpdateGuestlist}
                     assignedPromoterID = {isPromoter ? user.promoterID : null}
+                    events = {events}
+                    promoters = {promoters}
                 />
             )}
             <ConfirmDialog
                 isOpen = {deletingEntry !== null}
-                onClose = {() => setDeletingEntry(null)}
+                onClose = {() => { if (!deleteInFlight.current) setDeletingEntry(null) }}
                 onConfirm = {handleDeleteGuestlist}
+                loading = {deleting}
+                error = {deleteError}
                 title = "Delete Guestlist Entry"
                 message = {`Are you sure you want to remove ${deletingEntry?.guest_name} from this guestlist? This action cannot be undone.`}
                 confirmLabel = "Delete Entry"

@@ -28,6 +28,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
       if (response.status < 500 && typeof data?.detail === 'string') message = data.detail;
       else if (response.status === 422) {
         message = path === '/auth/login' ? 'Please check your email and password.'
+          : (path.startsWith('/guestlist') || path.endsWith('/guestlist')) ? 'Please check the guest contact details, event, promoter, and registration status.'
           : path.startsWith('/guests') ? 'Please check the guest fields: names, phone number, email, birthday, and notes.'
           : 'Please check the event fields. Use a valid name, date, start time, event type, venue, manager, and status.';
       }

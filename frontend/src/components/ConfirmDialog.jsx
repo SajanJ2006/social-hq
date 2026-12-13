@@ -12,6 +12,7 @@ function ConfirmDialog({
     confirmLabel = "Confirm",
     cancelLabel = "Cancel",
     variant = "danger",
+    error = "",
     loading = false
 }) {
 
@@ -57,6 +58,7 @@ function ConfirmDialog({
                     <p className = "confirm-dialog-message">
                         {message}
                     </p>
+                    {error && <p className="form-error" role="alert">{error}</p>}
                 </div>
             </Modal>
     )

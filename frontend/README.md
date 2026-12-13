@@ -44,3 +44,32 @@ Events now loads /events/ and /venues/ using the signed-in request helper. Creat
 Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
 
 The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Deletion is disabled because no delete behavior has been approved/implemented. Registered/Arrivals columns display a dash until those data connections are implemented. The separate Dashboard remains demo-backed.
+
+
+## Guestlists (approved 2026-12-13)
+
+The existing Guestlists page now reads GET /guestlist/, GET /events/, and
+GET /guestlist/promoters through the authenticated request helper. It no longer uses
+DataProvider's mock guestlists/guests/events. Its layout, forms, search, filters and
+confirmation dialogs are retained. Create/edit/delete operations update the screen only
+after a successful API response; errors preserve entered data, and pending operations
+prevent repeated submissions.
+
+New registrations use real event/promoter IDs. Promoter accounts are locked to their
+own ID and see their own entries; managers can choose among actual promoters. The form
+can create a new guest using name and phone, or reuse a guest by phone without changing
+their profile. A different name requires confirmation. Manager-only Blackbook remains
+the place for profile editing and private notes.
+
+Readable Registered/Cancelled values map to PROVISIONAL guestlist integers 1/0 in
+src/config/guestlists.js; EVENT status is separate. Cancellation remains available after
+arrival. Delete is disabled after arrival and the backend independently enforces this.
+Actual arrivals remain counted after cancellation; cancelled unarrived entries do not
+contribute to conversion totals. Group size is a separate attendance measure. Page
+statistics refresh on loading and successful writes, without live polling.
+
+Backend routes and Sachit's duplicate-prevention migration are documented in
+backend/README.md. The new migration adds no columns and rewrites no statuses.
+The separate Check-in page, Promoters page and Dashboard still use their existing demo
+data. Blackbook's attendance/history connection also remains pending. Creating a guest
+through registration makes it visible when Blackbook next loads from the API.

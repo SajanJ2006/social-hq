@@ -1,5 +1,5 @@
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator, model_validator
 from datetime import date, datetime, time
 
 
@@ -149,19 +149,55 @@ class EventCreate(EventWrite):
 class EventUpdate(EventWrite):
     pass
 
-#Guestlist Schemas
+# Guestlist Status is independent of EVENT status.
+# PROVISIONAL: 0 Cancelled, 1 Registered. Confirm with the group before revising.
+class RegistrationGuest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fname: str = Field(min_length=1, max_length=50)
+    lname: str = Field(min_length=1, max_length=50)
+    phone: str
+
+    @field_validator("fname", "lname", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return GuestInput.trim_text(value)
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        return GuestInput.normalize_phone(value)
+
+
+class RegistrationPhone(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    phone: str
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        return GuestInput.normalize_phone(value)
+
+
 class GuestlistCreate(BaseModel):
-    date_added : date
-    status : int
-    promoter_id : int | None = None
-    person_id : int
-    event_id : int
+    model_config = ConfigDict(extra="forbid")
+    guest: RegistrationGuest | None = None
+    person_id: int | None = Field(default=None, strict=True, gt=0)
+    promoter_id: int | None = Field(default=None, strict=True, gt=0)
+    status: int = Field(default=1, strict=True, ge=0, le=1)
+    reuse_existing_guest: bool = Field(default=False, strict=True)
+
+    @model_validator(mode="after")
+    def choose_guest(self):
+        if (self.guest is None) == (self.person_id is None):
+            raise ValueError("Supply either guest contact details or an existing person_id")
+        return self
+
 
 class GuestlistUpdate(BaseModel):
-    date_added : date
-    status : int
-    promoter_id : int
-    person_id : int
+    model_config = ConfigDict(extra="forbid")
+    event_id: int = Field(strict=True, gt=0)
+    promoter_id: int = Field(strict=True, gt=0)
+    status: int = Field(strict=True, ge=0, le=1)
 
 #Attendance Schemas
 class AttendanceCreate(BaseModel):
@@ -210,7 +246,7 @@ class DoorStaffCreate(BaseModel):
 
 #Check In schema
 class CheckInRequest(BaseModel):
-    group_size: int = Field(gt=0)
+    group_size: int = Field(strict=True, gt=0)
 
 
 #Responses
@@ -285,12 +321,19 @@ class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class GuestlistResponse(BaseModel):
-    entry_id : int
-    date_added : int
-    status : int
-    promoter_id : int
-    person_id : int
-    event_id : int
+    entry_id: int
+    date_added: date | None
+    status: int | None
+    promoter_id: int | None
+    person_id: int
+    event_id: int
+    fname: str | None
+    lname: str | None
+    phone: str | None
+    guest_name: str
+    event_name: str
+    promoter_name: str
+    arrived: bool
 
     model_config = ConfigDict(from_attributes=True)
 

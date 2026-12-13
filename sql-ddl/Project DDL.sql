@@ -100,10 +100,14 @@ CREATE TABLE VENUE_TABLE(
 CREATE TABLE GUESTLIST(
     Entry_id INT AUTO_INCREMENT PRIMARY KEY, 
     Date_added DATE, 
+    -- PROVISIONAL guestlist codes: 0 Cancelled, 1 Registered.
+    -- These are independent of EVENT status. Existing values are not rewritten.
     `Status` INT, 
     Promoter_id INT, 
     Person_id INT, 
     Event_id INT,
+    -- Prevent the same guest being registered twice for one event.
+    CONSTRAINT uq_guestlist_person_event UNIQUE (Person_id, Event_id),
     FOREIGN KEY (Person_id) REFERENCES GUEST(Person_id),
     FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id),
     FOREIGN KEY (Event_id) REFERENCES `EVENT`(Event_id)

@@ -65,82 +65,18 @@ def edit_event(event_id: int, event_data: EventUpdate, db: Session = Depends(get
     return save_event(event, db)
 
 
-@router.get("/{event_id}/guestlist", response_model=GuestlistResponse)
-def get_guestlist(event_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-    event = db.get(Event, event_id)
+@router.get("/{event_id}/guestlist", response_model=list[GuestlistResponse])
+def get_guestlist(event_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+    from guestlist_service import validate_event, list_entries
+    validate_event(db, event_id)
+    return list_entries(db, current_user, event_id=event_id)
 
-    if event is None :
-        db.rollback()
-        raise HTTPException(
-            status_code=404,
-            detail="Event not found"
-        )
 
-    statement = select(Guestlist).where(Guestlist.event_id == event_id)
-
-    if "manager" in current_user["roles"]:
-        pass
-
-    elif "promoter" in current_user["roles"]:
-        statement = statement.where(
-            Guestlist.promoter_id == current_user["promoter_id"]
-        )
-
-    elif "door_staff" in current_user["roles"]:
-        pass
-
-    guestlist = db.scalars(statement).all()
-
-    return guestlist
-
-@router.post("/{event_id}/guestlist", response_model=GuestlistResponse)
-def add_to_guestlist(event_id:int, guestlist_data:GuestlistCreate, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
-    if not any(role in current_user["roles"] for role in ["manager", "promoter"]):
-        raise HTTPException(status_code=403, detail="Access denied")
-    
-    event = db.get(Event, event_id)
-
-    if event is None :
-        db.rollback()
-        raise HTTPException(
-            status_code=404,
-            detail="Event not found"
-        )
-
-    guest = db.get(Guest, guestlist_data.person_id)
-
-    if guest is None:
-        raise HTTPException(status_code=404, detail="Guest not found")
-
-    if "promoter" in current_user["roles"] and "manager" not in current_user["roles"]:
-        promoter_id = current_user["promoter_id"]
-    else:
-        promoter_id = guestlist_data.promoter_id
-
-        if promoter_id is None:
-            raise HTTPException(status_code=400, detail="Promoter ID is required")
-
-        promoter = db.get(Promoter, promoter_id)
-
-        if promoter is None:
-            raise HTTPException(status_code=404, detail="Promoter not found")
-
-    guestlist = Guestlist(
-        entry_id = guestlist_data.entry_id,
-        date_added = guestlist_data.date_added,
-        status = guestlist_data.status,
-        promoter_id = guestlist_data.promoter_id,
-        person_id = guestlist_data.person_id,
-        event_id = guestlist_data.event_id
-    )
-
-    db.add(guestlist)
-
-    db.commit()
-
-    db.refresh(guestlist)
-
-    return guestlist
+@router.post("/{event_id}/guestlist", response_model=GuestlistResponse, status_code=201)
+def add_to_guestlist(event_id: int, guestlist_data: GuestlistCreate, db: Session = Depends(get_db),
+                     current_user: dict = Depends(get_current_user)):
+    from guestlist_service import create_registration
+    return create_registration(db, current_user, event_id, guestlist_data)
 
 
 @router.get("/{event_id}/attendance}", response_model=list[AttendanceResponse])

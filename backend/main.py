@@ -23,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(guests.router)
+app.include_router(guestlist.router)
 app.include_router(events.router)
 app.include_router(venues.router)
 app.include_router(reservation.router)

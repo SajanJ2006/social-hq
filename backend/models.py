@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean, Time
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean, Time, UniqueConstraint
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -102,6 +102,7 @@ class VenueTable(Base):
 
 class Guestlist(Base):
     __tablename__ = "GUESTLIST"
+    __table_args__ = (UniqueConstraint("Person_id", "Event_id", name="uq_guestlist_person_event"),)
 
     entry_id = Column("Entry_id", Integer, autoincrement=True, primary_key=True)
     date_added = Column("Date_added", Date)

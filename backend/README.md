@@ -90,10 +90,82 @@ The existing Blackbook layout, profile forms, search, grid/list views and birthd
 summaries are retained. Load/save failures are shown without inventing saved guests.
 Blackbook does not combine server guest IDs with the other screens' demo guestlist
 records: registration/attendance metrics and history are marked unconnected, and guest
-deletion is disabled until a separate implementation. Other guestlist/check-in/promoter
-screens still use their existing mock data. Guestlist and analytics API repairs remain
-outside this slice.
+deletion is disabled until a separate implementation. Guestlist integration is documented below. Check-in and Promoters screens still
+use their existing mock data; Blackbook history remains a separate connection.
 
 Guest regression tests use isolated SQLite with the committed DDL's unique email/phone
 constraints mirrored in the fixture. They verify persistence, nullable fields, conflicts,
 permissions and rollback; they do not prove Sachit's live MySQL database is configured.
+
+
+## Event guestlists (approved 2026-12-13)
+
+The Guestlists screen now uses actual guestlist entries, events and promoter options.
+Managers manage all entries. Promoters create new guests during registration and manage
+only their own registrations; the server rejects attempts to assign another promoter.
+Blackbook listing, notes and profile editing remain manager-only. Registration lookup
+and responses expose only names, phone and registration details, never private guest
+notes, birthday or email. There is no automatic creation of login accounts.
+
+### API contract
+
+- GET /guestlist/: scoped list with contact/display names, date_added and arrived.
+- GET /guestlist/promoters: manager sees all promoter choices; promoter sees their own.
+- POST /guestlist/guest-lookup with {"phone":"4035550101"}: exact normalized-phone lookup,
+  returning {"guest":null} or basic guest contact fields. This is not a full directory.
+- GET /guestlist/{entry_id}: one authorized entry, or 404/403.
+- GET /events/{event_id}/guestlist and GET /promoters/{promoter_id}/guestlist: protected
+  scoped aliases using the same contact-only response.
+- POST /events/{event_id}/guestlist (201): guest contact details OR an existing person_id,
+  promoter_id for managers (promoters may omit it), and optional status (default 1).
+  Example: {"guest":{"fname":"Sarah","lname":"Guest","phone":"4035550101"},
+  "promoter_id":3,"status":1,"reuse_existing_guest":false}.
+- PUT /guestlist/{entry_id}: {"event_id":7,"promoter_id":3,"status":0}.
+  Person identity, contact fields and registration date cannot be edited here.
+- DELETE /guestlist/{entry_id}: succeeds only before any check-in; the guest profile stays.
+- GET /guestlist/{entry_id}/conversion: authorized list of linked conversion records.
+- POST /guestlist/{entry_id}/arrive (201): manager/door staff only, positive integer
+  group_size; creates ATTENDANCE and CONVERSION atomically and rejects repeated check-in.
+  This backend route is ready; the separate Check-in UI is still demo-backed.
+
+Guestlist response status stays an integer. The UI displays readable labels and maps
+writes to the PROVISIONAL codes 0 Cancelled / 1 Registered. These are independent of
+EVENT's mapping and may be revised after the team's discussion. Unknown/NULL legacy
+statuses are not backfilled or interpreted as registered; review them before use.
+Date_added is assigned by the server and Entry_id comes from the database. The create
+and update contracts replace the earlier broken client-supplied date/event/identity
+payloads; deploy the matching frontend and backend together.
+
+Existing guest profiles are matched by normalized 10-digit phone. If the entered name
+differs, the UI asks whether to reuse the existing profile without editing it; the API
+also requires reuse_existing_guest=true for that case. Existing notes/contact details
+are never overwritten. A phone belonging to PERSON without GUEST returns a conflict
+for a manager to resolve. Legacy phones stored in another format may need review.
+The new PERSON, GUEST and GUESTLIST records save in one transaction or all roll back.
+
+Deletion checks actual ATTENDANCE and CONVERSION records in the backend, including
+legacy attendance without a conversion link. Mutation/check-in operations lock the
+registration row on databases supporting row locks. Checked-in entries cannot move
+to another event. Cancellation is allowed after check-in and preserves attendance;
+manager credit reassignment remains available, while promoters cannot reassign credit.
+Guestlists totals count registrations that are status 1 OR already arrived. Actual
+arrivals stay counted after cancellation; cancelled entries without arrival are excluded.
+Party size is not treated as multiple registrations. Totals refresh when loading the
+page or applying its own edits; there is no cross-session live subscription.
+
+### Sachit's database
+
+Review sql-ddl/migrations/2026-12-13-guestlist-registrations.sql before live use. It adds
+UNIQUE (Person_id, Event_id), also declared in the ORM and fresh DDL, to protect against
+concurrent duplicate registration. Run its duplicate preflight first. Resolve existing
+duplicates with the team while preserving attendance/credit; do not automatically drop
+history. Omit the ALTER if an equivalent unique index already exists. No new columns or
+status backfills are introduced. Do not rerun the full CREATE TABLE script on the DB.
+The application does not run this migration. MySQL/schema deployment remains unverified.
+
+Guestlist tests use an isolated relational SQLite database with real auth, queries,
+foreign keys and unique constraints. They cover registration/guest persistence, ownership,
+privacy, duplicate enforcement, deletion after arrival, cancellation and atomic rollback.
+They do not verify MySQL concurrency or execute the migration on Sachit's database.
+Dashboard/Promoters analytics and their older stored procedures remain a separate,
+unconnected feature and must adopt the same cancellation policy when connected.
