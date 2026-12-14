@@ -405,16 +405,15 @@ Visible UI labels now say ADMIN; internal manager role strings retain API compat
 
 GET /promoters/, GET /promoters/{id}, POST /promoters/ (201) and PUT /promoters/{id}
 are ADMIN-only and return the same real contact/performance shape used by the directory.
-Create/edit accept name, optional alias, optional email and optional phone, matching the
-existing UI. Blank optional values become NULL. Full Name splits its first word into Fname
+Create/edit accept name, required email, optional alias and optional phone, matching the
+updated UI. Blank optional alias/phone values become NULL. Create also requires password;
+edit accepts an optional replacement password, as documented below. Full Name splits its first word into Fname
 and the remainder into Lname; single-word names use Lname NULL. An unchanged visible name
 preserves historical first/last boundaries. Each part fits PERSON's 50-character fields.
 
-Contact conflicts are checked across PERSON; supplied IDs/passwords/unknown fields are
-rejected. Updates preserve registration history, role/profile IDs, other profiles and any
-existing sign-in hash. Create saves PERSON and PROMOTER atomically; it does not create a
-sign-in account because the promoter form has no password field. Existing account routes
-remain separate. The existing Add/Edit UI now calls these handlers and uses server-generated IDs.
+Contact conflicts are checked across PERSON; supplied IDs/unknown fields are rejected.
+Updates preserve registration history, role/profile IDs and other profiles. Create saves
+PERSON, PROMOTER and USER_ACCOUNT atomically. Password handling is documented below. The existing Add/Edit UI now calls these handlers and uses server-generated IDs.
 
 ## Real dashboard events and totals (2026-12-14)
 
@@ -449,8 +448,8 @@ Sachit's MySQL database and concurrent MySQL behavior have not been verified.
 ## Final three UI connections (2026-12-14)
 
 Promoter Add/Edit calls POST /promoters/ and PUT /promoters/{id}. Forms await confirmation,
-retain values/errors on failure and block repeated saves/closing while pending. Optional
-contacts remain optional; no new promoter sign-in/account UI is added. Saved responses supply
+retain values/errors on failure and block repeated saves/closing while pending. Alias and
+phone remain optional; email is required and password controls now match Staff. Saved responses supply
 real IDs and metrics; editing preserves identity/history, then refreshes the profile history.
 
 Events reads /analytics/events plus the existing venue options, showing each event's real
@@ -468,3 +467,29 @@ requests/results. Sajan's layouts/styles are retained. No new DDL/procedure/migr
 
 All three code connections are implemented; real local MySQL setup/migration and full database
 smoke testing remain necessary before claiming deployment is working. No live polling is added.
+
+
+## Promoter sign-in accounts (approved 2026-12-14)
+
+ADMIN-created promoters now require email and password (8–1024 characters). POST /promoters/
+creates PERSON, PROMOTER and active USER_ACCOUNT in one transaction; any failure rolls back
+all three. Full Name still uses the approved first-word/remainder mapping. Single-word names
+also display correctly after sign-in. Alias/phone remain optional. New accounts receive only
+the promoter role, with the existing Overview/Events/own Guestlists permissions.
+
+PUT /promoters/{id} requires email and accepts optional password: omitted, null or empty
+preserves the current hash; nonempty replaces it or creates an active account for a legacy
+profile that lacks one. A reset never enables an existing disabled account. Other roles,
+profile IDs and booking/attendance history are preserved. Contact edits can change the login
+email; responses never include passwords/hashes. Passwords are not trimmed. Existing JWTs
+remain valid until expiration (up to 30 minutes); password reset adds no token revocation.
+
+Sajan's form grid, styles, profile flow and save/error/pending behavior are retained. Create
+shows required Password; edit shows blank optional New Password. Email is required on both
+forms so existing accounts retain a login identifier; legacy missing email must be supplied
+when saving. For an existing promoter without an account, ADMIN can edit and set a password.
+
+Sachit: no DDL changes, new password column, migration or stored procedure is required.
+Hashes use the existing Argon2 helper and USER_ACCOUNT.Pass_hash; Is_active is preserved on
+password resets. Existing profiles are not automatically assigned passwords or backfilled.
+Automated verification uses an isolated database, not the user's live MySQL records.

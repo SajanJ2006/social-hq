@@ -8,14 +8,15 @@ const initialForm = {
     name: "",
     alias: "",
     email: "",
-    phone: ""
+    phone: "",
+    password: ""
 }
 
 function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
 
     const isEditing = promoter !== null
 
-    const [form, setForm] = useState(promoter ? {name: promoter.name || "", alias: promoter.alias || "", email: promoter.email || "", phone: promoter.phone || "" } : initialForm)
+    const [form, setForm] = useState(promoter ? {name: promoter.name || "", alias: promoter.alias || "", email: promoter.email || "", phone: promoter.phone || "", password: "" } : initialForm)
 
     const [saving,setSaving] = useState(false)
     const [error,setError] = useState("")
@@ -58,9 +59,9 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
             phone = phone.slice(1)
         }
 
-        if (!name) {
+        if (!name || !form.email.trim()) {
 
-            setError("Please enter the promoter's name.")
+            setError("Please enter the promoter's name and email address.")
 
             return
         }
@@ -77,7 +78,12 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
             setError("First name and remaining name must each fit 50 characters.")
             return
         }
-        void save({name: name, alias: form.alias.trim(), email: form.email.trim().toLowerCase(), phone: phone})
+        if ((!isEditing || form.password) && (form.password.length < 8 || form.password.length > 1024)) {
+            setError("Passwords must contain between 8 and 1024 characters.")
+            return
+        }
+        void save({name: name, alias: form.alias.trim(), email: form.email.trim().toLowerCase(), phone: phone,
+            ...((!isEditing || form.password) && {password: form.password})})
     }
 
     return (
@@ -126,6 +132,7 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
                         onChange = {handleChange}
                         disabled = {saving}
                         placeholder = "promoter@example.com"
+                        required
                     />
 
                     <FormField
@@ -138,6 +145,19 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
                         placeholder = "(403) 555-0123"
                     />
 
+                    <FormField
+                        label={isEditing ? "New Password" : "Password"}
+                        name="password"
+                        type="password"
+                        value={form.password}
+                        onChange={handleChange}
+                        minLength={8}
+                        maxLength={1024}
+                        autoComplete="new-password"
+                        disabled={saving}
+                        required={!isEditing}
+                        hint={isEditing ? "Leave blank to keep the existing password. Set a password if this profile has no sign-in account." : "At least 8 characters. Creates the promoter sign-in account."}
+                    />
                 </div>
 
                 {error && <p className="form-error" role="alert">{error}</p>}

@@ -224,12 +224,12 @@ introduced. Updates from another session require revisiting/reloading; no live p
 ## Final promoter, Events and Blackbook connections (2026-12-14)
 
 Add Promoter/Edit Profile now save through POST /promoters/ and PUT /promoters/{id}. The
-existing form layout/fields remain; optional alias/email/phone may stay blank. Name validation
+existing form layout remains; alias/phone may stay blank, while email is required. Name validation
 matches PERSON's first-word/remainder limits. Saved server IDs and performance totals update
 the directory/rankings; edited profiles reload real event history. Failures retain inputs and
 show errors. Pending saves disable fields, close/cancel and duplicate submission. An uncertain
 result asks for a directory reload before retrying; writes never retry automatically.
-Creating a promoter profile does not create a sign-in account; its form has no password field.
+Creating a promoter now requires a password and creates their sign-in account; see below.
 
 Events now reads /analytics/events with venue options. Registered/Arrivals show actual per-event
 numbers, including zero; ADMIN sees all and promoters see only their own credited bookings.
@@ -251,3 +251,18 @@ All three formerly pending code connections are implemented with Sajan's existin
 Remaining work is local MySQL configuration, prior migrations/schema verification and a full
 end-to-end test with that actual database. No new tables, fields, migrations or procedures are
 introduced here. Updates from other sessions require revisiting/reloading; no live polling.
+
+
+## Promoter passwords and sign-in (2026-12-14)
+
+Add Promoter now requires email and Password (8–1024 characters). The same POST request
+creates the profile and account atomically. Edit Promoter keeps email required and offers a
+blank optional New Password; blank omits password from the PUT payload and preserves the
+existing hash. A supplied password replaces it, or creates an account for a legacy promoter
+without one. Existing disabled accounts remain disabled. Passwords are never loaded into
+forms or displayed in profiles. Sajan's existing form grid/CSS and pending/error guards remain.
+
+To enable an already-created promoter, ADMIN opens Edit Profile, supplies an email if missing,
+sets New Password and saves. The promoter then signs in with that email/password and receives
+the existing Overview, Events and own Guestlists permissions. Other roles and bookings are
+preserved. No SQL migration or additional password field is needed in the database.

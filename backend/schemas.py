@@ -62,7 +62,7 @@ class PromoterInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=101)
     alias: str | None = Field(default=None, max_length=50)
-    email: EmailStr | None = Field(default=None, max_length=100)
+    email: EmailStr = Field(max_length=100)
     phone: str | None = None
 
     @field_validator("name", mode="before")
@@ -96,11 +96,17 @@ class PromoterInput(BaseModel):
 
 
 class PromoterCreate(PromoterInput):
-    pass
+    password: SecretStr = Field(min_length=8, max_length=1024)
 
 
 class PromoterUpdate(PromoterInput):
-    pass
+    password: SecretStr | None = Field(default=None, min_length=8, max_length=1024)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def blank_password(cls, value):
+        return None if value == "" else value
+
 
 # Venue JSON keeps the existing lowercase API contract; columns retain DDL names.
 class VenueInput(BaseModel):

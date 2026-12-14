@@ -115,7 +115,7 @@ def get_user_details(person_id: int, db: Session):
 
     return {
         "person_id": person_id,
-        "name": f"{person.fname} {person.lname}",
+        "name": " ".join(part for part in (person.fname, person.lname) if part) or f"Person #{person_id}",
         "email": person.email,
         "roles": get_user_roles(person_id, db),
         "promoter_id": promoter_id,

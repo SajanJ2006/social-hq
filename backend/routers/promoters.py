@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from models import Promoter, Guestlist, Reservation, Person
+from models import Promoter, Guestlist, Reservation, Person, UserAccount
 from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, PromoterPerformanceResponse, GuestlistResponse, ReservationResponse
 from database import get_db
-from routers.auth import get_current_user, require_manager, require_promoter, require_door_staff
+from routers.auth import get_current_user, hash_password, require_manager, require_promoter, require_door_staff
 
 from analytics_service import promoter_performance, one_promoter
 
@@ -79,6 +79,9 @@ def add_promoter(data: PromoterCreate, db: Session = Depends(get_db), user: dict
         promoter = Promoter(person_id=person.person_id, alias=data.alias)
         db.add(promoter)
         db.flush()
+        db.add(UserAccount(person_id=person.person_id,
+            password_hash=hash_password(data.password.get_secret_value()), is_active=True))
+        db.flush()
         response = one_promoter(db, promoter.promoter_id)
     return response
 
@@ -95,6 +98,14 @@ def update_promoter(promoter_id: int, data: PromoterUpdate, db: Session = Depend
         check_contact(db, data, person.person_id)
         apply_promoter_contact(person, data)
         promoter.alias = data.alias
+        account = db.scalar(select(UserAccount).where(UserAccount.person_id == person.person_id).with_for_update())
+        if data.password is not None:
+            encoded = hash_password(data.password.get_secret_value())
+            if account is None:
+                db.add(UserAccount(person_id=person.person_id, password_hash=encoded, is_active=True))
+            else:
+                # Password reset preserves disabled state, roles and shared profiles.
+                account.password_hash = encoded
         db.flush()
         response = one_promoter(db, promoter_id)
     return response
