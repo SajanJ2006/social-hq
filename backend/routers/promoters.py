@@ -13,7 +13,7 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=PromoterResponse)
-def get_promoters(db : Session = Depends(get_db)):
+def get_promoters(db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
     statement = select(Promoter)
 
     promoters = db.scalars(statement).all()
@@ -21,7 +21,7 @@ def get_promoters(db : Session = Depends(get_db)):
     return promoters
 
 @router.get("/{promoter_id}", response_model=PromoterResponse)
-def get_promoter(promoter_id: int, db : Session = Depends(get_db)):
+def get_promoter(promoter_id: int, db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
     statement = select(Promoter).where(Promoter.promoter_id == promoter_id)
 
     promoter = db.scalars(statement)
@@ -29,7 +29,7 @@ def get_promoter(promoter_id: int, db : Session = Depends(get_db)):
     return promoter
 
 @router.post("/", response_model=PromoterResponse)
-def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db)):
+def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db), current_user : dict = Depends(require_manager)):
     try:
         promoter = Promoter(
             promoter_id = promoter_data.promoter_id ,
@@ -52,7 +52,7 @@ def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db)):
         )
 
 @router.put("/{promoter_id}", response_model=PromoterResponse)
-def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session = Depends(get_db)):
+def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
     promoter = db.get(Promoter, promoter_id)
 
     if promoter is None:
@@ -77,7 +77,7 @@ def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session
         )
 
 @router.get("/{promoter_id}/guestlist", response_model=GuestlistResponse)
-def get_guestlist(promoter_id:int, db : Session = Depends(get_db)):
+def get_guestlist(promoter_id:int, db : Session = Depends(get_db), current_user : dict = Depends(get_current_user)):
     promoter = db.get(Promoter, promoter_id)
 
     if promoter is None:
@@ -86,6 +86,16 @@ def get_guestlist(promoter_id:int, db : Session = Depends(get_db)):
             status_code=404,
             detail="Failed to find promoter"
         )
+
+    if "manager" not in current_user["roles"]:
+        if (
+            "promoter" not in current_user["roles"]
+            or promoter_id != current_user["promoter_id"]
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="You cannot view another promoter's reservations"
+            )
 
     statement = select(Guestlist).where(Guestlist.promoter_id == promoter_id)
 
