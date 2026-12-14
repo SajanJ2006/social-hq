@@ -43,7 +43,7 @@ Events now loads /events/ and /venues/ using the signed-in request helper. Creat
 
 Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
 
-The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Protected event deletion is connected through the existing confirmation dialog; linked bookings/attendance prevent deletion. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard is connected as documented below.
+The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Protected event deletion is connected through the existing confirmation dialog; linked bookings/attendance prevent deletion. Registered/Arrivals columns use /analytics/events, with ADMIN-all/promoter-own counts. The dashboard is connected as documented below.
 
 
 ## Guestlists (approved 2026-12-13)
@@ -72,7 +72,7 @@ Backend routes and Sachit's duplicate-prevention migration are documented in
 backend/README.md. The new migration adds no columns and rewrites no statuses.
 Promoter performance and the dashboard promoter card are documented below.
 Dashboard widgets now use the real endpoints documented below.
-Check-in integration is documented below. Blackbook's attendance/history connection also remains pending. Creating a guest
+Check-in integration is documented below. Blackbook's attendance/history connection is documented below. Creating a guest
 through registration makes it visible when Blackbook next loads from the API.
 
 
@@ -98,7 +98,7 @@ again, after which saved arrivals reload. Event switching reloads its guestlist;
 no cross-session live polling. No active events produces an empty-state message.
 
 No new migration is introduced here; verify the previous migrations with Sachit. Promoter performance and dashboard integration are documented below. Blackbook
-attendance/history UI connections remain unfinished.
+attendance/history UI connections are documented below.
 
 
 ## Promoter performance and rankings (approved 2026-12-13)
@@ -109,7 +109,7 @@ search, cards and profile table are retained. Counts come from the backend, incl
 zero-booking promoters; client code no longer calculates them from mock guestlists.
 Unknown admitted totals display a dash/unavailable, and API failures show errors/retry
 instead of empty history or invented zeros. Promoter Add/Edit controls remain
-disabled pending their frontend connection; backend create/edit handlers are implemented. Protected deletion is connected.
+connected to the existing backend create/edit handlers, as documented below. Protected deletion is connected.
 
 The dashboard Top Promoters card uses /analytics/promoters for managers. Promoters instead
 request /analytics/promoters/me and see Your Performance, their own totals and a link to
@@ -163,7 +163,7 @@ button styling fix. Existing API-connected event/staff/venue screens and protect
 were preserved during conflict resolution; incoming mock handlers do not replace them.
 At the merge checkpoint, staff/venue/table and promoter create/edit integrations were unfinished.
 Venue/table and full staff create/edit have since been connected below.
-Promoter create/edit frontend connections remain unfinished. Only features
+Promoter create/edit frontend connections have since been completed below. Only features
 present on the UI branch are integration scope; absent reservation, promoter-company or
 account-creation screens are not assumed to be required new UI. No new API/SQL feature
 is implemented by this merge.
@@ -221,14 +221,33 @@ All dashboard widgets have loading/error/empty states, errors support retry, and
 account data is hidden immediately on scope changes. No demo fallback or new CSS/layout was
 introduced. Updates from another session require revisiting/reloading; no live polling.
 
-## Remaining connections
+## Final promoter, Events and Blackbook connections (2026-12-14)
 
-- Promoter Add/Edit forms: backend handlers/validation are ready, buttons remain disabled
-  pending connection to POST /promoters/ and PUT /promoters/{id}.
-- Events Registered/Arrivals columns: backend /analytics/events is ready; UI still shows dashes.
-- Blackbook attendance/categories/statistics/history: backend /analytics/guests and
-  /analytics/guests/{person_id} are ready; UI must consume them. Guest CRUD/notes are connected.
-- Sachit's live MySQL configuration, schema/migrations and full shared-database smoke test
-  remain unverified. Tests use isolated synthetic data, never his database.
+Add Promoter/Edit Profile now save through POST /promoters/ and PUT /promoters/{id}. The
+existing form layout/fields remain; optional alias/email/phone may stay blank. Name validation
+matches PERSON's first-word/remainder limits. Saved server IDs and performance totals update
+the directory/rankings; edited profiles reload real event history. Failures retain inputs and
+show errors. Pending saves disable fields, close/cancel and duplicate submission. An uncertain
+result asks for a directory reload before retrying; writes never retry automatically.
+Creating a promoter profile does not create a sign-in account; its form has no password field.
 
-No new SQL columns or stored procedures are required for this change; see backend/README.md.
+Events now reads /analytics/events with venue options. Registered/Arrivals show actual per-event
+numbers, including zero; ADMIN sees all and promoters see only their own credited bookings.
+Creating an event refreshes authoritative counts, while ordinary metadata edits retain the
+existing counts. Read failures show retry, never demo totals. Existing DDL names, forms,
+filters, venue capacity and protected deletion are retained.
+
+Blackbook independently reads /analytics/guests for per-person counts/categories and summary
+attended/returning counts. Cards/list/profile display canonical server totals, preserving
+actual arrivals after cancellation. Categories follow existing thresholds: 0 New Guest,
+1 First-time, 2–4 Returning, 5+ Regular. Profiles lazily load /analytics/guests/{person_id} for
+actual event names, registration dates, promoter names and readable statuses. Empty history
+appears only after a successful empty response. Failed reads show retry and block the Delete
+Guest button until history loads; backend dependency checks remain authoritative. Contact CRUD
+still works when statistics alone fail. New/deleted guests refresh summary metrics; profile
+opens/edits reload detail. Account/profile changes discard stale requests and hide old data.
+
+All three formerly pending code connections are implemented with Sajan's existing CSS/layouts.
+Remaining work is local MySQL configuration, prior migrations/schema verification and a full
+end-to-end test with that actual database. No new tables, fields, migrations or procedures are
+introduced here. Updates from other sessions require revisiting/reloading; no live polling.

@@ -13,6 +13,9 @@ function makeRequest(initial = [stored]) {
   let rows = structuredClone(initial);
   return vi.fn(async (path, options = {}) => {
     if (!options.method && path === '/guests/') return structuredClone(rows);
+    const metrics=rows.map(row => ({person_id:row.person.person_id,registrations:0,arrivals:0,conversion_rate:0,category:'New Guest'}));
+    if (path === '/analytics/guests') return {summary:{total_guests:rows.length,attended_guests:0,returning_guests:0},guests:metrics};
+    if (path.startsWith('/analytics/guests/')) return {...metrics.find(row => row.person_id === Number(path.split('/').at(-1))),history:[]};
     const { birthday, notes, ...person } = options.body;
     if (options.method === 'POST') {
       const saved = { person: { person_id: 205, ...person }, birthday, notes };
@@ -55,7 +58,8 @@ it('loads server guests, preserves grid/list/search, and does not show demo hist
   await interaction.click(screen.getByRole('button', { name: 'List view' }));
   const row = screen.getByRole('row', { name: /Stored Guest/ });
   expect(within(row).getByRole('cell', { name: '4035550199' })).toBeTruthy();
-  expect(within(row).getAllByRole('cell', { name: '—' })).toHaveLength(3);
+  expect(within(row).getAllByRole('cell', { name: '0',exact:true })).toHaveLength(2);
+  expect(within(row).getByRole('cell', {name:'0.0%'})).toBeTruthy();
   await interaction.type(screen.getByPlaceholderText('Search name, phone or email...'), 'absent');
   expect(screen.getByText('No guests found')).toBeTruthy();
   await interaction.clear(screen.getByPlaceholderText('Search name, phone or email...'));
@@ -82,8 +86,8 @@ it('edits a stored profile and uses Person_id without changing it', async () => 
   await screen.findByRole('heading', { name: 'Stored Guest' });
   await interaction.click(screen.getByRole('button', { name: /Stored Guest/ }));
   const profile = screen.getByRole('dialog', { name: 'Guest Profile' });
-  expect(within(profile).getByRole('button', { name: 'Delete Guest' }).disabled).toBe(false);
-  expect(within(profile).getByText('Registration history not connected')).toBeTruthy();
+  await waitFor(() => expect(within(profile).getByRole('button', { name: 'Delete Guest' }).disabled).toBe(false));
+  expect(await within(profile).findByText('No registration history')).toBeTruthy();
   await interaction.click(within(profile).getByRole('button', { name: 'Edit Profile' }));
   const dialog = screen.getByRole('dialog', { name: 'Edit Guest Profile' });
   expect(within(dialog).getByLabelText(/Guest Notes/).value).toBe('Existing notes');
@@ -147,7 +151,7 @@ it('shows load failures with retry and never falls back to demo guests', async (
 
 it('rejects malformed server responses instead of treating them as an empty directory', async () => {
   setup(vi.fn().mockResolvedValue({ person: stored.person }));
-  expect((await screen.findByRole('alert')).textContent).toContain('invalid guest list');
+  expect(await screen.findByText('The server returned an invalid guest list.')).toBeTruthy();
 });
 
 it('reads nullable legacy profiles without breaking the directory', async () => {

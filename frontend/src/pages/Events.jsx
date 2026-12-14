@@ -17,7 +17,7 @@ import { ROLES } from '../config/permissions';
 import { EVENT_STATUSES, eventTypeLabel, eventStatusLabel, eventStatusClass } from '../config/events';
 import { loadEvents, createEvent, updateEvent } from '../api/events';
 
-function Events() {
+function EventsContent() {
   const { user, request } = useAuth();
   const canManageEvents = user.roles.includes(ROLES.MANAGER);
   const [events, setEvents] = useState([]);
@@ -61,22 +61,22 @@ function Events() {
   async function handleCreateEvent(data) {
     const saved = await createEvent(request, data);
     setEvents(previous => [saved, ...previous]);
+    setReload(value => value + 1);
     setSearch('');
     setFilters({ Venue_id: '', status: '' });
   }
 
   async function handleUpdateEvent(data) {
     const saved = await updateEvent(request, editingEvent.Event_id, data);
-    setEvents(previous => previous.map(event => event.Event_id === saved.Event_id ? saved : event));
+    setEvents(previous => previous.map(event => event.Event_id === saved.Event_id ? {...event,...saved} : event));
   }
 
   const columns = [
     { key: 'Event_name', label: 'Event', render: event => <div className="table-primary-cell"><strong>{event.Event_name || 'Not set'}</strong><span>{eventTypeLabel(event.Event_type)}</span></div> },
     { key: 'Venue_id', label: 'Venue', render: venueLabel },
     { key: 'Event_date', label: 'Date', render: event => <div className="table-primary-cell"><span>{event.Event_date ? new Date(`${event.Event_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Not set'}</span><span>{event.Start_time ?? 'Start time not set'}</span></div> },
-    // Registration/arrival APIs are outside this slice: never present demo counts as live data.
-    { key: 'registrations', label: 'Registered', render: () => <span title="Not connected yet">—</span> },
-    { key: 'arrivals', label: 'Arrivals', render: () => <span title="Not connected yet">—</span> },
+    { key: 'registrations', label: 'Registered', render: event => event.registrations ?? '—' },
+    { key: 'arrivals', label: 'Arrivals', render: event => event.arrivals ?? '—' },
     { key: 'Capacity', label: 'Venue Capacity', render: event => venueFor(event)?.Capacity ?? 'Not set' },
     { key: 'status', label: 'Status', render: event => <StatusBadge status={eventStatusClass(event.status)} label={eventStatusLabel(event.status)} /> },
     { key: 'actions', label: 'Actions', render: event => <div className="table-row-actions">
@@ -115,5 +115,9 @@ function Events() {
         loading={deletion.pending} error={deletion.error} />
     </div>
   );
+}
+function Events() {
+  const {user} = useAuth();
+  return <EventsContent key={`${user?.person_id}:${user?.roles?.join(',')}:${user?.promoterID}`} />;
 }
 export default Events;

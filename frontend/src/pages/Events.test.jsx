@@ -15,7 +15,7 @@ function makeRequest(initialEvents = [baseEvent]) {
   let saved = structuredClone(initialEvents);
   return vi.fn(async (path, options = {}) => {
     if (path === '/venues/') return structuredClone(venueData);
-    if (path === '/events/' && !options.method) return structuredClone(saved);
+    if (path === '/analytics/events' && !options.method) return structuredClone(saved.map(event => ({registrations:0,arrivals:0,...event})));
     if (options.method === 'POST') {
       const created = { Event_id: 8, ...options.body };
       saved = [created, ...saved];
@@ -51,7 +51,7 @@ async function createForm(interaction) {
 it('loads real events and shows venue capacity without an event capacity input', async () => {
   const { request } = setup();
   await screen.findByRole('cell', { name: /Stored Event/ });
-  expect(request).toHaveBeenCalledWith('/events/');
+  expect(request).toHaveBeenCalledWith('/analytics/events');
   expect(request).toHaveBeenCalledWith('/venues/');
   expect(screen.getByRole('cell', { name: 'Real Venue' })).toBeTruthy();
   expect(screen.getByRole('cell', { name: '250' })).toBeTruthy();
@@ -166,4 +166,28 @@ it('uses the approved mappings without treating zero as an empty value', () => {
   expect(eventStatusLabel(0)).toBe('Canceled');
   expect(eventStatusLabel(null)).toBe('Not set');
   expect(eventTypeLabel(9)).toBe('Unknown type (9)');
+});
+
+
+it('shows independent event counts including real zeroes and scoped promoter totals',async()=>{
+ const request=makeRequest([{...baseEvent,registrations:9,arrivals:4},{...baseEvent,Event_id:8,Event_name:'Empty Event',registrations:0,arrivals:0}]);
+ setup(request,{roles:['promoter'],person_id:8,promoterID:3});
+ await screen.findByRole('cell',{name:/Stored Event/});
+ const first=screen.getByRole('row',{name:/Stored Event/});
+ expect(within(first).getByRole('cell',{name:'9',exact:true})).toBeTruthy();
+ expect(within(first).getByRole('cell',{name:'4',exact:true})).toBeTruthy();
+ expect(within(screen.getByRole('row',{name:/Empty Event/})).getAllByRole('cell',{name:'0',exact:true})).toHaveLength(2);
+ expect(request).toHaveBeenCalledWith('/analytics/events');
+});
+it('rejects invalid event counts and offers retry',async()=>{
+ setup(makeRequest([{...baseEvent,registrations:1,arrivals:2}]));
+ expect((await screen.findByRole('alert')).textContent).toContain('invalid event registration/arrival totals');
+ expect(screen.queryByRole('row',{name:/Stored Event/})).toBeNull();
+});
+it('hides previous event counts immediately when the account changes',async()=>{
+ const request=makeRequest([{...baseEvent,registrations:10,arrivals:5}]);const view=setup(request);
+ await screen.findByRole('cell',{name:'10',exact:true});
+ const pending=vi.fn(()=>new Promise(()=>{}));
+ view.rerender(<AuthContext.Provider value={{request:pending,user:{person_id:88,roles:['promoter'],promoterID:4}}}><Events /></AuthContext.Provider>);
+ expect(screen.queryByRole('cell',{name:'10',exact:true})).toBeNull();
 });

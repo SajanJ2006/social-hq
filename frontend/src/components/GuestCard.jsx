@@ -8,13 +8,13 @@ const guestColors = [
     "#4ade80"
 ]
 
-function GuestCard({ guest, guestlists, onClick }) {
+function GuestCard({ guest, onClick }) {
 
-    const stats = getGuestStats(guest, guestlists)
+    const stats = getGuestStats(guest)
 
     const initials = getGuestInitials(guest)
 
-    const category = getGuestCategory(stats.arrivals)
+    const category = guest.category ?? getGuestCategory(stats.arrivals)
 
     const color = guestColors[guest.person_id % guestColors.length]
 

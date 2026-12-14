@@ -30,6 +30,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
         message = path === '/auth/login' ? 'Please check your email and password.'
           : path.endsWith('/arrive') ? 'Please enter a valid whole-number group size.'
           : (path.startsWith('/guestlist') || path.endsWith('/guestlist')) ? 'Please check the guest contact details, event, promoter, and registration status.'
+          : path.startsWith('/promoters') ? 'Please check the promoter name, alias, email and phone number.'
           : path.startsWith('/staff') ? 'Please check the staff name, email, phone number, role, venue and hire date.'
           : path.startsWith('/venues') ? 'Please check the venue name, address, capacity, table number, section and seats. Use positive whole numbers.'
           : path.startsWith('/guests') ? 'Please check the guest fields: names, phone number, email, birthday, and notes.'

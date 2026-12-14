@@ -4,29 +4,28 @@ import Modal from "./Modal";
 import ActionButton from "./ActionButton";
 import StatusBadge from "./StatusBadge";
 import DataTable from "./DataTable";
+import LoadingState from "./LoadingState";
 
 import {getGuestStats, getGuestInitials, getGuestCategory} from "../utils/guestAnalytics";
 
 function GuestProfileModal({
     guest,
-    guestlists,
-    events,
+    history = null,
+    loading = false,
+    error = "",
+    onRetry,
     onClose,
     onEdit,
     onDelete
 }) {
 
-    const stats = getGuestStats(guest, guestlists)
+    const stats = getGuestStats(guest)
 
     const initials = getGuestInitials(guest)
 
-    const category = getGuestCategory(stats.arrivals)
+    const category = guest.category ?? getGuestCategory(stats.arrivals)
 
-    const history = (guestlists ?? []).filter(
-        entry => entry.person_id === guest.person_id
-    )
-
-    const canDelete = Boolean(onDelete) && history.length === 0
+    const canDelete = Boolean(onDelete) && !loading && !error && history !== null && history.length === 0
 
     const birthday = guest.birthday? new Date(`${guest.birthday}T00:00:00`).toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"}) : "Not provided"
 
@@ -34,11 +33,12 @@ function GuestProfileModal({
         {
             key: "event_name",
             label: "Event",
-            render: entry => events.find(event => event.id === entry.event_id)?.name || entry.event_name
+            render: entry => entry.event_name
         },
         {
             key: "date_added",
-            label: "Registered"
+            label: "Registered",
+            render: entry => entry.date_added ?? "Not set"
         },
         {
             key: "promoter_name",
@@ -49,7 +49,7 @@ function GuestProfileModal({
             label: "Status",
             render: entry => (
                 <StatusBadge
-                    status = {entry.status === "cancelled" ? "cancelled" : entry.arrived ? "arrived" : "registered"}
+                    status = {entry.status === "cancelled" ? "cancelled" : entry.arrived ? "arrived" : entry.status}
                 />
             )
         }
@@ -147,13 +147,14 @@ return (
 
                 <h3>Registration History</h3>
 
-                <DataTable
+                {loading ? <LoadingState title="Loading registration history…" compact /> : error ?
+                    <div role="alert"><p>{error}</p><ActionButton onClick={onRetry}>Retry history</ActionButton></div> : <DataTable
                     columns = {columns}
-                    rows = {history}
+                    rows = {history ?? []}
                     rowKey = "entry_id"
-                    emptyMessage = {guestlists === null ? "Registration history not connected" : "No registration history"}
-                    emptyDescription = {guestlists === null ? "Guestlist and check-in connections will provide this history." : "This guest has not registered for any events."}
-                />
+                    emptyMessage = "No registration history"
+                    emptyDescription = "This guest has not registered for any events."
+                />}
 
             </div>
 
@@ -179,7 +180,7 @@ return (
 
             {!canDelete && (
                 <p className = "guest-delete-hint">
-                    {!onDelete ? "Guest deletion is not connected yet." : "Guests with registration history cannot be deleted."}
+                    {!onDelete ? "Guest deletion is unavailable." : loading || error ? "Registration history must load before deleting this guest." : "Guests with registration history cannot be deleted."}
                 </p>
             )}
 

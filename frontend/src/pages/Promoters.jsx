@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Plus, Users, ClipboardList, UserCheck, TrendingUp, ArrowUpRight } from "lucide-react";
 
-import { loadPromoters, loadPromoterProfile } from "../api/promoterPerformance";
+import { loadPromoters, loadPromoterProfile, createPromoter, updatePromoter } from "../api/promoterPerformance";
 import LoadingState from "../components/LoadingState";
 import { useAuth } from "../context/AuthContext";
 import { ROLES } from "../config/permissions";
@@ -18,13 +18,16 @@ import FilterBar from "../components/FilterBar";
 import DataTable from "../components/DataTable";
 
 import PromoterLeaderboard from "../components/PromoterLeaderboard";
+import PromoterFormModal from "../components/PromoterFormModal";
 import PromoterProfileModal from "../components/PromoterProfileModal";
 
 import { getPromoterStats, getPromoterRankings } from "../utils/promoterAnalytics";
 
-function Promoters() {
+function PromotersContent() {
 
     const { user, request } = useAuth()
+    const [isCreateOpen,setIsCreateOpen] = useState(false)
+    const [editingPromoter,setEditingPromoter] = useState(null)
     const [profile, setProfile] = useState(null)
     const [selectedPromoterID, setSelectedPromoterID] = useState(null)
 
@@ -154,6 +157,27 @@ function Promoters() {
         setSelectedPromoterID(promoter.promoter_id)
     }
 
+    async function handleCreatePromoter(data) {
+        if (!canManagePromoters) return
+        const saved = await createPromoter(request,data)
+        setPromoters(previous => [...previous,saved])
+        setIsCreateOpen(false)
+        setSearch("")
+        handleResetFilters()
+    }
+    function handleEditPromoter(promoter) {
+        if (!canManagePromoters) return
+        setSelectedPromoterID(null)
+        setEditingPromoter(promoter)
+    }
+    async function handleUpdatePromoter(data) {
+        if (!canManagePromoters || !editingPromoter) return
+        const saved = await updatePromoter(request,editingPromoter,data)
+        setPromoters(previous => previous.map(row => row.promoter_id === saved.promoter_id ? saved : row))
+        setEditingPromoter(null)
+        handleSelectPromoter(saved)
+    }
+
     const columns = [
         {
             key: "name",
@@ -239,7 +263,8 @@ function Promoters() {
                 {canManagePromoters && (
                     <ActionButton
                         icon = {Plus}
-                        disabled = {true}
+                        disabled = {unavailable}
+                        onClick = {() => setIsCreateOpen(true)}
                     >
                         Add Promoter
                     </ActionButton>
@@ -283,7 +308,7 @@ function Promoters() {
 
             </div>
 
-            <p className="guest-delete-hint">Promoter creation and editing are not connected yet.</p>
+
 
             {!unavailable && <PromoterLeaderboard
                 promoters = {promoters}
@@ -348,10 +373,15 @@ function Promoters() {
                     error = {profileError}
                     onRetry = {() => { setProfileLoading(true); setProfileReload(value => value + 1) }}
                     onClose = {() => setSelectedPromoterID(null)}
+                    onEdit = {canManagePromoters ? handleEditPromoter : undefined}
                     onDelete = {canManagePromoters ? promoter => { setSelectedPromoterID(null); deletion.open(promoter) } : undefined}
                 />
             )}
 
+
+            {canManagePromoters && isCreateOpen && <PromoterFormModal isOpen onClose={() => setIsCreateOpen(false)} onSubmit={handleCreatePromoter} />}
+            {canManagePromoters && editingPromoter && <PromoterFormModal key={editingPromoter.promoter_id} isOpen promoter={editingPromoter}
+                onClose={() => { const original=editingPromoter;setEditingPromoter(null);handleSelectPromoter(original) }} onSubmit={handleUpdatePromoter} />}
 
       <ConfirmDialog isOpen={deletion.target !== null} onClose={deletion.close} onConfirm={deletion.confirm}
         title="Delete Promoter" message={`Delete ${deletion.target?.name || "this promoter"}? Registrations or reservations prevent deletion. Contact details, other roles and the sign-in account are preserved.`} confirmLabel="Delete Promoter"
@@ -360,4 +390,8 @@ function Promoters() {
     )
 }
 
+function Promoters() {
+    const {user} = useAuth()
+    return <PromotersContent key={`${user?.person_id}:${user?.roles?.join(',')}:${user?.promoterID}`} />
+}
 export default Promoters

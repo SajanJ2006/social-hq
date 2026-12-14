@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Modal from "./Modal";
 import FormField from "./FormField";
@@ -17,8 +17,25 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
 
     const [form, setForm] = useState(promoter ? {name: promoter.name || "", alias: promoter.alias || "", email: promoter.email || "", phone: promoter.phone || "" } : initialForm)
 
+    const [saving,setSaving] = useState(false)
+    const [error,setError] = useState("")
+    const inFlight = useRef(false)
+    function handleClose() { if (!inFlight.current) onClose() }
+    async function save(data) {
+        if (inFlight.current) return
+        inFlight.current = true
+        setSaving(true)
+        setError("")
+        try { await onSubmit(data) }
+        catch (failure) {
+            setError(failure.message + ((!failure.status || failure.status >= 500)
+                ? " Reload the directory to check saved state before trying again." : ""))
+        } finally { inFlight.current = false; setSaving(false) }
+    }
+
     function handleChange(event) {
 
+        setError("")
         const { name, value } = event.target
 
         setForm(previous => ({
@@ -30,6 +47,7 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
     function handleSubmit(event) {
 
         event.preventDefault()
+        if (inFlight.current) return
 
         const name = form.name.trim()
 
@@ -42,25 +60,30 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
 
         if (!name) {
 
-            alert("Please enter the promoter's name.")
+            setError("Please enter the promoter's name.")
 
             return
         }
 
         if (phone && phone.length !== 10) {
 
-            alert("Please enter a valid 10-digit phone number.")
+            setError("Please enter a valid 10-digit phone number.")
 
             return
         }
 
-        onSubmit({name: name, alias: form.alias.trim(), email: form.email.trim().toLowerCase(), phone: phone})
+        const [first,...rest] = name.split(/\s+/)
+        if (first.length > 50 || rest.join(" ").length > 50) {
+            setError("First name and remaining name must each fit 50 characters.")
+            return
+        }
+        void save({name: name, alias: form.alias.trim(), email: form.email.trim().toLowerCase(), phone: phone})
     }
 
     return (
         <Modal
             isOpen = {isOpen}
-            onClose = {onClose}
+            onClose = {handleClose}
             title = {isEditing ? "Edit Promoter" : "Add Promoter"}
             description = "Manage promoter information and contact details."
         >
@@ -68,6 +91,7 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
             <form
                 className = "form-layout"
                 onSubmit = {handleSubmit}
+                aria-busy = {saving}
             >
 
                 <div className = "form-grid">
@@ -75,8 +99,10 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
                     <FormField
                         label = "Full Name"
                         name = "name"
+                        maxLength = {101}
                         value = {form.name}
                         onChange = {handleChange}
+                        disabled = {saving}
                         placeholder = "Full name"
                         required
                     />
@@ -84,17 +110,21 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
                     <FormField
                         label = "Promoter Alias"
                         name = "alias"
+                        maxLength = {50}
                         value = {form.alias}
                         onChange = {handleChange}
+                        disabled = {saving}
                         placeholder = "Optional alias"
                     />
 
                     <FormField
                         label = "Email Address"
                         name = "email"
+                        maxLength = {100}
                         type = "email"
                         value = {form.email}
                         onChange = {handleChange}
+                        disabled = {saving}
                         placeholder = "promoter@example.com"
                     />
 
@@ -104,21 +134,24 @@ function PromoterFormModal({isOpen, onClose, onSubmit, promoter = null}) {
                         type = "tel"
                         value = {form.phone}
                         onChange = {handleChange}
+                        disabled = {saving}
                         placeholder = "(403) 555-0123"
                     />
 
                 </div>
 
+                {error && <p className="form-error" role="alert">{error}</p>}
                 <div className = "form-actions">
 
                     <ActionButton
                         variant = "secondary"
-                        onClick = {onClose}
+                        onClick = {handleClose}
+                        disabled = {saving}
                     >
                         Cancel
                     </ActionButton>
 
-                    <ActionButton type = "submit">
+                    <ActionButton type = "submit" loading = {saving}>
 
                         {isEditing ? "Save Changes" : "Add Promoter"}
 

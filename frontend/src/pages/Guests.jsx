@@ -13,6 +13,7 @@ import SearchBar from "../components/SearchBar";
 import DataTable from "../components/DataTable";
 import EmptyState from "../components/EmptyState";
 import LoadingState from "../components/LoadingState";
+import { loadBlackbookPerformance, loadGuestPerformance } from "../api/guestPerformance";
 import { loadGuests, createGuest, updateGuest } from "../api/guests";
 
 import GuestCard from "../components/GuestCard";
@@ -26,20 +27,25 @@ import {
     getUpcomingBirthdays
 } from "../utils/guestAnalytics";
 
-function Guests() {
+function GuestsContent() {
 
     const { user, request } = useAuth()
     const [selectedGuestID, setSelectedGuestID] = useState(null)
     const canManageGuests = user?.roles?.includes(ROLES.MANAGER) ?? false
     // Blackbook uses server guest IDs. Do not join them to the demo guestlists.
-    const [guests, setGuests] = useState([])
+    const [storedGuests, setGuests] = useState([])
     const deletion = useDeletion(target => deleteGuest(request, target), target => {
         setGuests(previous => previous.filter(row => row.person_id !== target.person_id));
         setSelectedGuestID(null);
+        retryPerformance();
     });
 
-    const guestlists = null
-    const events = []
+    const [performance,setPerformance] = useState(null)
+    const [performanceError,setPerformanceError] = useState("")
+    const [metricsReload,setMetricsReload] = useState(0)
+    const [detail,setDetail] = useState(null)
+    const [detailReload,setDetailReload] = useState(0)
+    const [detailError,setDetailError] = useState("")
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState("")
     const [reload, setReload] = useState(0)
@@ -54,6 +60,35 @@ function Guests() {
         return () => { active = false }
     }, [request, reload])
 
+    useEffect(() => {
+        let active=true
+        loadBlackbookPerformance(request).then(data => {
+            if (active) {setPerformance(data);setPerformanceError("")}
+        }).catch(error => {if(active) {setPerformance(null);setPerformanceError(error.message)}})
+        return () => {active=false}
+    },[request,metricsReload,reload])
+
+    useEffect(() => {
+        if (selectedGuestID === null) return
+        let active=true
+        loadGuestPerformance(request,selectedGuestID).then(data => {
+            if (active) {setDetail(data);setDetailError("")}
+        }).catch(error => {if(active) {setDetail(null);setDetailError(error.message)}})
+        return () => {active=false}
+    },[request,selectedGuestID,detailReload])
+
+    function selectGuest(guest) {
+        setDetail(null)
+        setDetailError("")
+        setSelectedGuestID(guest.person_id)
+    }
+    function retryPerformance() {
+        setPerformance(null)
+        setPerformanceError("")
+        setMetricsReload(value => value+1)
+    }
+    const guests=storedGuests.map(guest => ({...guest,...performance?.guests.find(row => row.person_id === guest.person_id)}))
+
     const [search, setSearch] = useState("")
 
     const [view, setView] = useState("grid")
@@ -64,13 +99,15 @@ function Guests() {
     const [editingGuest, setEditingGuest] = useState(null)
 
 
-    const selectedGuest = guests.find(guest => guest.person_id === selectedGuestID)
+    const selectedContact = guests.find(guest => guest.person_id === selectedGuestID)
+    const currentDetail = detail?.person_id === selectedGuestID ? detail : null
+    const selectedGuest = selectedContact ? {...selectedContact,...currentDetail} : null
     
     const totalGuests = loading || loadError ? "—" : guests.length
 
-    const attendedGuests = "—"
+    const attendedGuests = performance?.summary.attended_guests ?? "—"
 
-    const returningGuests = "—"
+    const returningGuests = performance?.summary.returning_guests ?? "—"
 
     const upcomingBirthdays = loading || loadError ? "—" : getUpcomingBirthdays(guests).length
 
@@ -93,6 +130,7 @@ function Guests() {
         if (!canManageGuests) return
         const saved = await createGuest(request, formData)
         setGuests(previous => [...previous, saved])
+        retryPerformance()
         setIsCreateOpen(false)
         setSearch("")
     }
@@ -111,7 +149,7 @@ function Guests() {
         const saved = await updateGuest(request, editingGuest.person_id, formData)
         setGuests(previous => previous.map(guest => guest.person_id === saved.person_id ? saved : guest))
         setEditingGuest(null)
-        setSelectedGuestID(saved.person_id)
+        selectGuest(saved)
     }
 
     const columns = [
@@ -136,26 +174,25 @@ function Guests() {
             key: "registrations",
             label: "Booked",
             render: guest =>
-                getGuestStats(guest, guestlists).registrations ?? "—"
+                getGuestStats(guest).registrations ?? "—"
         },
         {
             key: "arrivals",
             label: "Arrived",
             render: guest =>
-                getGuestStats(guest, guestlists).arrivals ?? "—"
+                getGuestStats(guest).arrivals ?? "—"
         },
         {
             key: "conversion",
             label: "Conversion",
-            render: () =>
-                "—"
+            render: guest => { const value=getGuestStats(guest).conversionRate; return value === null ? "—" : `${value}%` }
         },
         {
             key: "category",
             label: "Category",
             render: guest =>
                 getGuestCategory(
-                    getGuestStats(guest, guestlists).arrivals
+                    getGuestStats(guest).arrivals
                 )
         },
         {
@@ -167,7 +204,7 @@ function Guests() {
                     className = "table-action-button"
                     title = "View guest profile"
                     aria-label = {`View ${guest.fname}'s profile`}
-                    onClick = {() => setSelectedGuestID(guest.person_id)}
+                    onClick = {() => selectGuest(guest)}
                 >
                     <ArrowUpRight size = {16} />
                 </button>
@@ -247,11 +284,11 @@ function Guests() {
 
             </div>
 
-            <p className="guest-delete-hint">Registration history and attendance statistics are not connected yet.</p>
+            {performanceError && <div role="alert"><p>{performanceError}</p><ActionButton onClick={retryPerformance}>Retry statistics</ActionButton></div>}
 
             {!loading && !loadError && <UpcomingBirthdays
                 guests = {guests}
-                onSelectGuest = {guest => setSelectedGuestID(guest.person_id)}
+                onSelectGuest = {selectGuest}
             />}
 
             <div className = "blackbook-directory">
@@ -329,8 +366,7 @@ function Guests() {
                             <GuestCard
                                 key = {guest.person_id}
                                 guest = {guest}
-                                guestlists = {guestlists}
-                                onClick = {guest => setSelectedGuestID(guest.person_id)}
+                                onClick = {selectGuest}
                             />
 
                         ))}
@@ -364,8 +400,10 @@ function Guests() {
             {selectedGuest && (
                 <GuestProfileModal
                     guest = {selectedGuest}
-                    guestlists = {guestlists}
-                    events = {events}
+                    history = {currentDetail?.history ?? null}
+                    loading = {!currentDetail && !detailError}
+                    error = {detailError}
+                    onRetry = {() => {setDetail(null);setDetailError("");setDetailReload(value => value+1)}}
                     onClose = {() => setSelectedGuestID(null)}
                     onEdit = {handleEditGuest}
                     onDelete = {guest => { setSelectedGuestID(null); deletion.open(guest) }}
@@ -391,4 +429,8 @@ function Guests() {
     )
 }
 
+function Guests() {
+    const {user} = useAuth()
+    return <GuestsContent key={`${user?.person_id}:${user?.roles?.join(',')}`} />
+}
 export default Guests

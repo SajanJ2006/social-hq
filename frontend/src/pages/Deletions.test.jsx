@@ -31,6 +31,10 @@ function api(kind) {
       rows[key] = [];
       return {message:'Deleted'};
     }
+    if (path === '/analytics/events') return rows.events.map(row => ({...row,registrations:0,arrivals:0}));
+    const metrics=rows.guests.map(row => ({person_id:row.person.person_id,registrations:0,arrivals:0,conversion_rate:0,category:'New Guest'}));
+    if (path === '/analytics/guests') return {summary:{total_guests:metrics.length,attended_guests:0,returning_guests:0},guests:metrics};
+    if (path.startsWith('/analytics/guests/')) return {...metrics[0],history:[]};
     const key = {'/events/':'events','/guests/':'guests','/venues/':'venues','/staff/':'staff','/analytics/promoters':'promoters','/venues/1/tables':'tables'}[path];
     if (key) return structuredClone(rows[key]);
     if (path === '/analytics/promoters/3') return {...rows.promoters[0],events:[]};
@@ -45,6 +49,7 @@ async function openDeletion(kind, interaction) {
   if (kind === 'event') await interaction.click(await screen.findByRole('button',{name:'Delete Stored Event'}));
   if (kind === 'guest') {
     await interaction.click(await screen.findByRole('button',{name:/Stored Guest/}));
+    await screen.findByText('No registration history');
     await interaction.click(screen.getByRole('button',{name:'Delete Guest'}));
   }
   if (kind === 'promoter') {

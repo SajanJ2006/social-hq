@@ -1,18 +1,6 @@
-function getGuestStats(guest, guestlists) {
-    // null means the history API is not connected; zero would claim no activity.
-    if (guestlists === null) return { registrations: null, arrivals: null, conversionRate: null }
-
-    const registrations = guestlists.filter(entry => entry.person_id === guest.person_id && entry.status !== "cancelled")
-
-    const arrivals = registrations.filter(entry => entry.arrived).length
-
-    const conversionRate = registrations.length > 0 ? ((arrivals / registrations.length) * 100).toFixed(1) : "0.0"
-
-    return {
-        registrations: registrations.length,
-        arrivals: arrivals,
-        conversionRate: conversionRate
-    }
+function getGuestStats(guest) {
+    // Use canonical server calculations, including credit retained after cancellation.
+    return guest.stats ?? {registrations:null,arrivals:null,conversionRate:null}
 }
 
 function getGuestInitials(guest) {
@@ -21,7 +9,7 @@ function getGuestInitials(guest) {
 }
 
 function getGuestCategory(arrivals) {
-    if (arrivals === null) return "Not connected"
+    if (arrivals === null) return "Unavailable"
 
     if (arrivals >= 5) return "Regular"
 

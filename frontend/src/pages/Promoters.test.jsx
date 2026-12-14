@@ -74,9 +74,9 @@ it('loads promoter profiles and per-event history with the existing table and co
   const row = within(dialog).getByRole('row',{name:/Saturday Real/});
   expect(within(row).getByRole('cell',{name:'2',exact:true})).toBeTruthy();
   expect(within(row).getByRole('cell',{name:'100.0%',exact:true})).toBeTruthy();
-  expect(within(dialog).getByRole('button',{name:'Edit Profile'}).disabled).toBe(true);
+  expect(within(dialog).getByRole('button',{name:'Edit Profile'}).disabled).toBe(false);
   expect(within(dialog).getByRole('button',{name:'Delete Promoter'}).disabled).toBe(false);
-  expect(screen.getByRole('button',{name:'Add Promoter'}).disabled).toBe(true);
+  expect(screen.getByRole('button',{name:'Add Promoter'}).disabled).toBe(false);
   expect(request.mock.calls.every(([,options]) => !options?.method)).toBe(true);
 });
 

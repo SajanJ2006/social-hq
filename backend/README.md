@@ -62,7 +62,7 @@ No event Capacity field exists: use VENUE.Capacity. The venue list response was 
 
 For the existing database, it adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
 
-This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. List/get/create/update and protected deletion are connected. Registration/arrival totals remain unfinished; deletion is documented below.
+This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. List/get/create/update and protected deletion are connected. Registration/arrival totals are connected through /analytics/events; deletion is documented below.
 
 
 ## Blackbook guest profiles
@@ -219,7 +219,7 @@ history UI still needs to consume its new read endpoint.
 
 The manager Promoters page now reads actual promoter contact records and server-computed
 performance: team cards, top-five leaderboard, directory sorting/search and per-event
-profile history. Its Add/Edit controls remain visible but disabled pending the frontend connection.
+profile history. Its existing Add/Edit controls now call the management handlers below.
 Protected deletion is connected. Promoter POST/PUT handlers are now implemented and tested; see below.
 
 The analytics router is registered. These read-only endpoints query the existing tables
@@ -356,7 +356,7 @@ Implemented without new tables/columns:
   registrations, arrivals, attendance (people admitted) and conversion_rate. Empty events return
   real zeros. Managers receive all registrations; under the existing permission contract,
   promoters receive only their credited registrations/arrivals. Door-only accounts are denied.
-  Dashboard event widgets use these same calculations. Events column connections remain pending.
+  Dashboard widgets and the Events Registered/Arrivals columns use these calculations.
 - GET /analytics/guests is manager-only: summary total_guests/attended_guests/returning_guests
   plus each guest's person_id, registrations, arrivals, conversion_rate and category.
 - GET /analytics/guests/{person_id} is manager-only: the same guest's metrics plus registration
@@ -414,7 +414,7 @@ Contact conflicts are checked across PERSON; supplied IDs/passwords/unknown fiel
 rejected. Updates preserve registration history, role/profile IDs, other profiles and any
 existing sign-in hash. Create saves PERSON and PROMOTER atomically; it does not create a
 sign-in account because the promoter form has no password field. Existing account routes
-remain separate. These handlers are ready; connecting the existing Add/Edit UI is next work.
+remain separate. The existing Add/Edit UI now calls these handlers and uses server-generated IDs.
 
 ## Real dashboard events and totals (2026-12-14)
 
@@ -444,3 +444,27 @@ fresh schema creation, with a Sachit comment. Do not ALTER/rebuild an existing t
 syntax correction. Verify the prior event-field and guestlist uniqueness migrations and the
 existing PERSON/STAFF/ADMIN/DOOR_STAFF/PROMOTER/USER_ACCOUNT tables before live use.
 Sachit's MySQL database and concurrent MySQL behavior have not been verified.
+
+
+## Final three UI connections (2026-12-14)
+
+Promoter Add/Edit calls POST /promoters/ and PUT /promoters/{id}. Forms await confirmation,
+retain values/errors on failure and block repeated saves/closing while pending. Optional
+contacts remain optional; no new promoter sign-in/account UI is added. Saved responses supply
+real IDs and metrics; editing preserves identity/history, then refreshes the profile history.
+
+Events reads /analytics/events plus the existing venue options, showing each event's real
+Registered/Arrivals totals. ADMIN receives all metrics; promoters receive their own credited
+metrics under the existing API policy. Creates refresh the list for authoritative new-event
+counts; contact-only event edits preserve existing counts. Counts never use mock guestlists.
+
+Blackbook reads /analytics/guests for per-person metrics and attended/returning summary counts.
+Profiles lazily read /analytics/guests/{person_id}; status codes are translated only for display.
+Cancelled arrivals retain credit. Real zeroes remain zero; unavailable/malformed data never
+becomes zero or an empty history. History errors support retry and block deletion until history
+has loaded; the backend still independently protects reservations and attendance. Guest contact
+CRUD remains usable if only statistics fail. Account changes and profile switches discard stale
+requests/results. Sajan's layouts/styles are retained. No new DDL/procedure/migration is needed.
+
+All three code connections are implemented; real local MySQL setup/migration and full database
+smoke testing remain necessary before claiming deployment is working. No live polling is added.
