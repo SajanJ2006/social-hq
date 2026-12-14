@@ -2004,9 +2004,9 @@
   animation: modal-enter 0.2s ease;
 }
 
+/* Keep the dim overlay without filtering the full page behind every dialog. */
 .modal::backdrop {
   background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(4px);
 }
 
 .modal-small {

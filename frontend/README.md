@@ -266,3 +266,12 @@ To enable an already-created promoter, ADMIN opens Edit Profile, supplies an ema
 sets New Password and saves. The promoter then signs in with that email/password and receives
 the existing Overview, Events and own Guestlists permissions. Other roles and bookings are
 preserved. No SQL migration or additional password field is needed in the database.
+
+
+## Popup rendering (2026-12-14)
+
+Removed the shared dialog backdrop blur after reports of slow opening animation and scrolling
+in Chrome. The same dark overlay, popup dimensions, fields, animation, focus behavior and
+scroll container are retained. This removes the full-page background filtering from every
+form/profile/confirmation dialog. No API or database changes are involved. This is a targeted
+rendering-cost reduction; Chrome responsiveness still needs comparison on the affected device.
