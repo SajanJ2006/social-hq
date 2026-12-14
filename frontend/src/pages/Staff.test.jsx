@@ -37,7 +37,7 @@ async function profile(interaction) {
   return screen.getByRole('dialog',{name:'Staff Profile'});
 }
 async function setInput(dialog,interaction,label,value) {
-  const input = within(dialog).getByLabelText(label);
+  const input = within(dialog).getByLabelText(label,{selector:'input'});
   await interaction.clear(input);await interaction.type(input,value);
 }
 async function openForm(mode,interaction) {
@@ -67,6 +67,14 @@ const submitLabel = mode => mode === 'create' ? 'Add Staff' : 'Save Changes';
 it.each(['create','edit'])('saves staff %s using server IDs, actual venues and persisted data',async mode => {
   const request=api();const view=mount(request);const interaction=userEvent.setup();
   const form=await openForm(mode,interaction);
+  const password=within(form).getByLabelText(/Password/,{selector:'input'});
+  const original=password.value;
+  expect(password.type).toBe('password');
+  await interaction.click(within(form).getByRole('button',{name:'Show Password'}));
+  expect(password.type).toBe('text');expect(password.value).toBe(original);
+  expect(request.mock.calls.some(([,options]) => options?.method)).toBe(false);
+  await interaction.click(within(form).getByRole('button',{name:'Hide Password'}));
+  expect(password.type).toBe('password');
   await interaction.click(within(form).getByRole('button',{name:submitLabel(mode)}));
   await waitFor(() => expect(document.body.contains(form)).toBe(false));
   const expected = mode === 'create'
@@ -100,6 +108,7 @@ it.each(['create','edit'])('prevents duplicate %s submissions and closing while 
   await interaction.dblClick(within(form).getByRole('button',{name:submitLabel(mode)}));
   expect(request.mock.calls.filter(([,options]) => options?.method)).toHaveLength(1);
   expect(within(form).getByLabelText(/Email Address/).disabled).toBe(true);
+  expect(within(form).getByRole('button',{name:'Show Password'}).disabled).toBe(true);
   expect(within(form).getByRole('button',{name:'Cancel'}).disabled).toBe(true);
   await interaction.click(within(form).getByRole('button',{name:'Close modal'}));
   expect(document.body.contains(form)).toBe(true);
@@ -171,7 +180,7 @@ it('requires a password on create and keeps directory role filtering view-only',
   expect(request.mock.calls.some(([,options]) => options?.method)).toBe(false);
   await interaction.click(screen.getByRole('button',{name:'Reset filters'}));
   const form=await openForm('create',interaction);
-  const password=within(form).getByLabelText(/Password/);
+  const password=within(form).getByLabelText(/Password/,{selector:'input'});
   expect(password.required).toBe(true);expect(password.type).toBe('password');
   await interaction.clear(password);
   await interaction.click(within(form).getByRole('button',{name:'Add Staff'}));

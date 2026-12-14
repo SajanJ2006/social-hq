@@ -1,4 +1,27 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+
+function PasswordInput({fieldProps, placeholder}) {
+    const [visible, setVisible] = useState(false)
+    const showing = visible && !fieldProps.disabled
+
+    return (
+        <div className="form-password-input">
+            <input {...fieldProps} type={showing ? "text" : "password"} placeholder={placeholder} />
+            <button
+                type="button"
+                className="password-toggle form-password-toggle"
+                aria-label={showing ? "Hide Password" : "Show Password"}
+                aria-controls={fieldProps.id}
+                aria-pressed={showing}
+                disabled={fieldProps.disabled}
+                onClick={() => setVisible(previous => !previous)}
+            >
+                {showing ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+        </div>
+    )
+}
 
 function FormField ({ label, name, type = "text", value, onChange, placeholder = "", options = [], required = false, disabled = false, error, hint, ...rest}) {
 
@@ -49,6 +72,8 @@ function FormField ({ label, name, type = "text", value, onChange, placeholder =
                     placeholder = {placeholder}
                     rows = {rest.rows ?? 4}
                 />
+            ) : type === "password" ? (
+                <PasswordInput fieldProps={fieldProps} placeholder={placeholder} />
             ) : (
 
                 <input

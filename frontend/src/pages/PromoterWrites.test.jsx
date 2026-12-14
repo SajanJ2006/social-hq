@@ -36,12 +36,19 @@ async function form(mode,interaction) {
  const name=within(dialog).getByLabelText(/Full Name/);await interaction.clear(name);await interaction.type(name,'Changed Full Name');
  if(mode === 'create') {
   await interaction.type(within(dialog).getByLabelText(/Email Address/),'created@example.com');
-  await interaction.type(within(dialog).getByLabelText(/Password/),'promoter-test-only-password');
+  await interaction.type(within(dialog).getByLabelText(/Password/,{selector:'input'}),'promoter-test-only-password');
  }
  return dialog;
 }
 it.each(['create','edit'])('persists promoter %s with server IDs and retains historical performance',async mode => {
  const {request,interaction,unmount}=mount();const dialog=await form(mode,interaction);
+ const password=within(dialog).getByLabelText(/Password/,{selector:'input'});const original=password.value;
+ expect(password.type).toBe('password');
+ await interaction.click(within(dialog).getByRole('button',{name:'Show Password'}));
+ expect(password.type).toBe('text');expect(password.value).toBe(original);
+ expect(request.mock.calls.some(([,options])=>options?.method)).toBe(false);
+ await interaction.click(within(dialog).getByRole('button',{name:'Hide Password'}));
+ expect(password.type).toBe('password');
  await interaction.click(within(dialog).getByRole('button',{name:mode === 'create'?'Add Promoter':'Save Changes'}));
  await waitFor(() => expect(document.body.contains(dialog)).toBe(false));
  const write=request.mock.calls.find(([,options])=>options?.method === (mode === 'create'?'POST':'PUT'));
@@ -68,6 +75,7 @@ it.each(['create','edit'])('blocks repeated %s saves and dismissal while pending
  await interaction.dblClick(within(dialog).getByRole('button',{name:mode === 'create'?'Add Promoter':'Save Changes'}));
  expect(request.mock.calls.filter(([,options])=>options?.method)).toHaveLength(1);
  expect(within(dialog).getByLabelText(/Full Name/).disabled).toBe(true);
+ expect(within(dialog).getByRole('button',{name:'Show Password'}).disabled).toBe(true);
  expect(within(dialog).getByRole('button',{name:'Cancel'}).disabled).toBe(true);
  await interaction.click(within(dialog).getByRole('button',{name:'Close modal'}));expect(document.body.contains(dialog)).toBe(true);
  finish();await waitFor(()=>expect(document.body.contains(dialog)).toBe(false));
@@ -90,7 +98,7 @@ it('discards another accounts directory when the signed-in scope changes',async(
 it('requires credentials on create and leaves existing password blank and optional on edit',async()=>{
  const {interaction,request}=mount();
  let dialog=await form('create',interaction);
- const email=within(dialog).getByLabelText(/Email Address/);const password=within(dialog).getByLabelText(/Password/);
+ const email=within(dialog).getByLabelText(/Email Address/);const password=within(dialog).getByLabelText(/Password/,{selector:'input'});
  expect(email.required).toBe(true);expect(password.required).toBe(true);expect(password.type).toBe('password');
  await interaction.clear(password);await interaction.click(within(dialog).getByRole('button',{name:'Add Promoter'}));
  expect(request.mock.calls.some(([,options])=>options?.method)).toBe(false);

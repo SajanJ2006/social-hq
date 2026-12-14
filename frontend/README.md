@@ -275,3 +275,13 @@ in Chrome. The same dark overlay, popup dimensions, fields, animation, focus beh
 scroll container are retained. This removes the full-page background filtering from every
 form/profile/confirmation dialog. No API or database changes are involved. This is a targeted
 rendering-cost reduction; Chrome responsiveness still needs comparison on the affected device.
+
+
+## Password visibility in account forms (2026-12-14)
+
+Staff (ADMIN/Door Staff) and Promoter create/edit password fields now use the same Eye/EyeOff
+icons and Show/Hide Password labels as sign-in. The shared FormField password input starts
+masked each time a form is opened. Its keyboard-accessible button changes visibility only,
+never the entered value or submission payload, and cannot submit the form. During a pending
+save, the input is masked and the toggle disabled with the other fields. Existing required
+create/optional-edit rules, validation and Argon2 storage remain unchanged. No API/SQL change.
