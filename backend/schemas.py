@@ -1,6 +1,7 @@
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, EmailStr, SecretStr, ConfigDict, Field, field_validator, model_validator
 from datetime import date, datetime, time
+from typing import Literal
 
 
 # Guest profiles use the existing API names; ORM columns retain the SQL DDL names.
@@ -56,13 +57,50 @@ class GuestCreate(GuestInput):
 class GuestUpdate(GuestInput):
     pass
 
-# Promoter Schemas
-class PromoterCreate(BaseModel):
-    person_id : int
-    alias : str
+# Full Name is split only under the user's approved first-word/remainder rule.
+class PromoterInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=101)
+    alias: str | None = Field(default=None, max_length=50)
+    email: EmailStr | None = Field(default=None, max_length=100)
+    phone: str | None = None
 
-class PromoterUpdate(BaseModel):
-    alias:str
+    @field_validator("name", mode="before")
+    @classmethod
+    def normalize_name(cls, value):
+        return " ".join(value.split()) if isinstance(value, str) else value
+
+    @field_validator("alias", "email", "phone", mode="before")
+    @classmethod
+    def optional_text(cls, value):
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def lower_email(cls, value):
+        return value.lower() if isinstance(value, str) else value
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        return GuestInput.normalize_phone(value) if value is not None else None
+
+    @model_validator(mode="after")
+    def check_name_columns(self):
+        first, _, remainder = self.name.partition(" ")
+        if len(first) > 50 or len(remainder) > 50:
+            raise ValueError("First name and remaining name must each fit 50 characters")
+        return self
+
+
+class PromoterCreate(PromoterInput):
+    pass
+
+
+class PromoterUpdate(PromoterInput):
+    pass
 
 # Venue JSON keeps the existing lowercase API contract; columns retain DDL names.
 class VenueInput(BaseModel):
@@ -95,15 +133,44 @@ class VenueTableCreate(VenueTableUpdate):
     table_no: int = Field(strict=True, ge=1, le=2147483647)
 
 
-# Staff Schemas
-class StaffCreate(BaseModel):
-    hire_date : date
-    person_id : int
-    venue_id : int
+# Staff contact/profile fields match Sajan's existing form.
+class StaffInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fname: str = Field(min_length=1, max_length=50)
+    lname: str = Field(min_length=1, max_length=50)
+    email: EmailStr = Field(max_length=100)
+    phone: str
+    role: Literal["manager", "door_staff"]
+    venue_id: int = Field(strict=True, ge=1, le=2147483647)
+    hire_date: date
 
-class StaffUpdate(BaseModel):
-    hire_date : date
-    venue_id : int
+    @field_validator("fname", "lname", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+    @field_validator("phone")
+    @classmethod
+    def normalize_phone(cls, value):
+        return GuestInput.normalize_phone(value)
+
+
+class StaffCreate(StaffInput):
+    password: SecretStr = Field(min_length=8, max_length=1024)
+
+
+class StaffUpdate(StaffInput):
+    password: SecretStr | None = Field(default=None, min_length=8, max_length=1024)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def blank_password(cls, value):
+        return None if value == "" else value
 
 #Admin Schemas
 class AdminCreate(BaseModel):
@@ -300,10 +367,16 @@ class VenueTableResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class StaffResponse(BaseModel):
-    staff_id  : int
-    hire_date : date
-    person_id : int
-    venue_id : int
+    staff_id: int
+    person_id: int | None
+    fname: str | None
+    lname: str | None
+    email: str | None
+    phone: str | None
+    hire_date: date | None
+    venue_id: int | None
+    roles: list[Literal["manager", "door_staff"]]
+    has_account: bool = False
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -423,3 +496,38 @@ class PromoterEventPerformanceResponse(PromoterPerformanceStats):
 
 class PromoterPerformanceDetail(PromoterPerformanceResponse):
     events: list[PromoterEventPerformanceResponse]
+
+
+# Responses consumed by the final Events/Blackbook statistics and history UI.
+class EventPerformanceResponse(EventResponse, PromoterPerformanceStats):
+    Venue_name: str | None
+    Capacity: int | None
+
+
+class GuestPerformanceResponse(BaseModel):
+    person_id: int
+    registrations: int = Field(ge=0)
+    arrivals: int = Field(ge=0)
+    conversion_rate: float = Field(ge=0, le=100)
+    category: Literal["New Guest", "First-time", "Returning", "Regular"]
+
+
+class BlackbookSummary(BaseModel):
+    total_guests: int = Field(ge=0)
+    attended_guests: int = Field(ge=0)
+    returning_guests: int = Field(ge=0)
+
+
+class BlackbookPerformanceResponse(BaseModel):
+    summary: BlackbookSummary
+    guests: list[GuestPerformanceResponse]
+
+
+class GuestPerformanceDetail(GuestPerformanceResponse):
+    history: list[GuestlistResponse]
+
+
+class DashboardEventResponse(BaseModel):
+    next_event: EventPerformanceResponse | None
+    scheduled_events: list[EventPerformanceResponse]
+    completed_events: list[EventPerformanceResponse]

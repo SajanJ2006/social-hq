@@ -30,9 +30,10 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
         message = path === '/auth/login' ? 'Please check your email and password.'
           : path.endsWith('/arrive') ? 'Please enter a valid whole-number group size.'
           : (path.startsWith('/guestlist') || path.endsWith('/guestlist')) ? 'Please check the guest contact details, event, promoter, and registration status.'
+          : path.startsWith('/staff') ? 'Please check the staff name, email, phone number, role, venue and hire date.'
           : path.startsWith('/venues') ? 'Please check the venue name, address, capacity, table number, section and seats. Use positive whole numbers.'
           : path.startsWith('/guests') ? 'Please check the guest fields: names, phone number, email, birthday, and notes.'
-          : 'Please check the event fields. Use a valid name, date, start time, event type, venue, manager, and status.';
+          : 'Please check the event fields. Use a valid name, date, start time, event type, venue, ADMIN, and status.';
       }
       else if (response.status === 404) message = path === '/auth/login' ? 'The sign-in endpoint is not available. Check the backend address.' : 'The requested resource is not available. Reload the page or check the backend address.';
       else if (response.status === 502 || response.status === 503 || response.status === 504) message = 'The backend is unavailable. Check that the API server is running and reachable.';

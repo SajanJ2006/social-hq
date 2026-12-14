@@ -17,7 +17,7 @@ const breadcrumbItems = {
 }
 
 const roleProfiles = {
-    [ROLES.MANAGER]: {label: 'Manager', className: 'role-manager'},
+    [ROLES.MANAGER]: {label: 'ADMIN', className: 'role-manager'},
     [ROLES.PROMOTER]: {label: 'Promoter', className: 'role-promoter'},
     [ROLES.DOOR_STAFF]: {label: 'Door Staff', className: 'role-door-staff'},
 }

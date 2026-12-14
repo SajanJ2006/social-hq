@@ -1,80 +1,103 @@
+from contextlib import contextmanager
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from models import Promoter, Guestlist, Reservation
-from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, GuestlistResponse, ReservationResponse
+from models import Promoter, Guestlist, Reservation, Person
+from schemas import PromoterCreate, PromoterUpdate, PromoterResponse, PromoterPerformanceResponse, GuestlistResponse, ReservationResponse
 from database import get_db
 from routers.auth import get_current_user, require_manager, require_promoter, require_door_staff
+
+from analytics_service import promoter_performance, one_promoter
 
 router = APIRouter(
     prefix='/promoters',
     tags=["Promoters"]
 )
 
-@router.get("/", response_model=PromoterResponse)
-def get_promoters(db : Session = Depends(get_db)):
-    statement = select(Promoter)
+@router.get("/", response_model=list[PromoterPerformanceResponse])
+def get_promoters(db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    return promoter_performance(db)
 
-    promoters = db.scalars(statement).all()
 
-    return promoters
+@router.get("/{promoter_id}", response_model=PromoterPerformanceResponse)
+def get_promoter(promoter_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    return one_promoter(db, promoter_id)
 
-@router.get("/{promoter_id}", response_model=PromoterResponse)
-def get_promoter(promoter_id: int, db : Session = Depends(get_db)):
-    statement = select(Promoter).where(Promoter.promoter_id == promoter_id)
 
-    promoter = db.scalars(statement)
-
-    return promoter
-
-@router.post("/", response_model=PromoterResponse)
-def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db), current_user: dict = Depends(require_manager)):
+@contextmanager
+def promoter_transaction(db):
     try:
-        promoter = Promoter(
-            promoter_id = promoter_data.promoter_id ,
-            alias = promoter_data.alias,
-            person_id = promoter_data.person_id
-        )
+        yield
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Promoter contact details conflict with an existing person. Reload and try again.")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(500, "Failed to save promoter profile")
 
+
+def check_contact(db, data, person_id=None):
+    conditions = []
+    if data.email is not None:
+        conditions.append(func.lower(Person.email) == str(data.email).lower())
+    if data.phone is not None:
+        conditions.append(Person.phone == data.phone)
+    if not conditions:
+        return
+    query = select(Person.person_id).where(or_(*conditions))
+    if person_id is not None:
+        query = query.where(Person.person_id != person_id)
+    if db.scalar(query.limit(1)) is not None:
+        raise HTTPException(409, "A person with this email or phone number already exists.")
+
+
+def apply_promoter_contact(person, data):
+    current_name = " ".join(value.strip() for value in (person.fname, person.lname) if value and value.strip())
+    # Preserve historical name boundaries when the visible Full Name was not changed.
+    if " ".join(current_name.split()) != data.name:
+        first, _, remainder = data.name.partition(" ")
+        person.fname, person.lname = first, remainder or None
+    person.email = str(data.email) if data.email is not None else None
+    person.phone = data.phone
+
+
+@router.post("/", response_model=PromoterPerformanceResponse, status_code=201)
+def add_promoter(data: PromoterCreate, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with promoter_transaction(db):
+        check_contact(db, data)
+        person = Person()
+        apply_promoter_contact(person, data)
+        db.add(person)
+        db.flush()
+        promoter = Promoter(person_id=person.person_id, alias=data.alias)
         db.add(promoter)
+        db.flush()
+        response = one_promoter(db, promoter.promoter_id)
+    return response
 
-        db.commit()
 
-        db.refresh(promoter)
-
-        return promoter
-    except Exception:
-        db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to create promoter"
-        )
-
-@router.put("/{promoter_id}", response_model=PromoterResponse)
-def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
-    promoter = db.get(Promoter, promoter_id)
-
-    if promoter is None:
-        db.rollback()
-        raise HTTPException(
-            status_code=404,
-            detail="Failed to find promoter"
-        )
-
-    try:
-        promoter.alias = promoter_data.alias
-        db.commit()
-
-        db.refresh(promoter)
-
-        return promoter
-    except Exception:
-        db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to update promoter"
-        )
+@router.put("/{promoter_id}", response_model=PromoterPerformanceResponse)
+def update_promoter(promoter_id: int, data: PromoterUpdate, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with promoter_transaction(db):
+        promoter = db.scalar(select(Promoter).where(Promoter.promoter_id == promoter_id).with_for_update().execution_options(populate_existing=True))
+        if promoter is None:
+            raise HTTPException(404, "Promoter not found")
+        person = db.scalar(select(Person).where(Person.person_id == promoter.person_id).with_for_update().execution_options(populate_existing=True))
+        if person is None:
+            raise HTTPException(409, "This promoter has no contact record. Correct the existing data before editing.")
+        check_contact(db, data, person.person_id)
+        apply_promoter_contact(person, data)
+        promoter.alias = data.alias
+        db.flush()
+        response = one_promoter(db, promoter_id)
+    return response
 
 @router.get("/{promoter_id}/guestlist", response_model=list[GuestlistResponse])
 def get_guestlist(promoter_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):

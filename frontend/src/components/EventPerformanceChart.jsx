@@ -1,47 +1,16 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer} from 'recharts'
 import { useState } from 'react'
+import LoadingState from './LoadingState';
+import EmptyState from './EmptyState';
 
 
-const eventData = [
-    {
-        date: "Nov 20",
-        registrations: 380,
-        arrivals: 145
-    },
-    {
-        date: "Nov 21",
-        registrations: 490,
-        arrivals: 182
-    },
-    {
-        date: "Nov 27",
-        registrations: 320,
-        arrivals: 124
-    },
-    {
-        date: "Nov 28",
-        registrations: 560,
-        arrivals: 210
-    },
-    {
-        date: "Dec 4",
-        registrations: 420,
-        arrivals: 169
-    },
-    {
-        date: "Dec 5",
-        registrations: 510,
-        arrivals: 195
-    },
-]
-
-function EventPerformanceChart() {
+function EventPerformanceChart({events=[],loading=false,error=''}) {
 
     const [eventRange, setEventRange] = useState("6")
 
-    const filteredData = eventData.slice(
-        -Number(eventRange)
-    )
+    const filteredData = events.slice(-Number(eventRange)).map(event => ({...event,
+        date: event.Event_date ? new Date(`${event.Event_date}T00:00:00`).toLocaleDateString('en-CA',{month:'short',day:'numeric'}) : event.Event_name || `Event #${event.Event_id}`
+    }))
 
     const totalRegistrations = filteredData.reduce(
         (total, event) => total + event.registrations, 
@@ -70,7 +39,9 @@ function EventPerformanceChart() {
 
                 <select
                     className = "analytics-select"
+                    aria-label = "Completed event range"
                     value = {eventRange}
+                    disabled = {loading || Boolean(error)}
                     onChange = {(event) => setEventRange(event.target.value)}
                 >
                     <option value = "6">Last 6 events</option>
@@ -94,7 +65,7 @@ function EventPerformanceChart() {
 
             <div className = "event-chart">
 
-                <ResponsiveContainer width = "100%" height = "100%">
+                {loading ? <LoadingState compact title="Loading completed events…" /> : error ? <p>Event performance unavailable.</p> : filteredData.length === 0 ? <EmptyState title="No completed events" description="Completed-event performance will appear here." /> : <ResponsiveContainer width = "100%" height = "100%">
 
                     <BarChart 
                         data = {filteredData}
@@ -109,8 +80,8 @@ function EventPerformanceChart() {
                         />
 
                         <XAxis 
-                            dateKey = "date"
-                            stoke = "#a1a1aa"
+                            dataKey = "date"
+                            stroke = "#a1a1aa"
                             fontSize = {12}
                             tickLine = {false}
                             axisLine = {false}
@@ -156,7 +127,7 @@ function EventPerformanceChart() {
                         
                     </BarChart>
 
-                </ResponsiveContainer>
+                </ResponsiveContainer>}
 
             </div>
 
@@ -165,21 +136,21 @@ function EventPerformanceChart() {
                 <div className = "analytics-stat">
                     <span>Total Registrations</span>
                     <strong className = "analytics-red">
-                        {totalRegistrations.toLocaleString()}
+                        {loading || error ? "—" : totalRegistrations.toLocaleString()}
                     </strong>
                 </div>
 
                 <div className = "analytics-stat">
                     <span>Total Arrivals</span>
                     <strong className = "analytics-blue">
-                        {totalArrivals.toLocaleString()}
+                        {loading || error ? "—" : totalArrivals.toLocaleString()}
                     </strong>
                 </div>
 
                 <div className = "analytics-stat">
                     <span>Conversion Rate</span>
                     <strong className = "analytics-yellow">
-                        {conversionRate.toFixed(1)}%
+                        {loading || error ? "—" : `${conversionRate.toFixed(1)}%`}
                     </strong>
                 </div>
             </div>

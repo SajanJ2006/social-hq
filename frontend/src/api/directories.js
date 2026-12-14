@@ -6,7 +6,7 @@ function records(rows, key, label) {
   }
   return rows;
 }
-function staffRows(rows) {
+export function staffRows(rows) {
   return records(rows, 'staff_id', 'staff').map(member => {
     if (!Array.isArray(member.roles) || !member.roles.every(role => ['manager', 'door_staff'].includes(role))) {
       throw new ApiError('The server returned invalid staff roles.');

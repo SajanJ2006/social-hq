@@ -44,7 +44,7 @@ function EventFormModal({ isOpen, onClose, onSubmit, event = null, venues = [], 
       status: Number(form.status),
     };
     if (!data.Event_name || !Number.isInteger(Staff_id) || Staff_id <= 0) {
-      setError('A valid event name and responsible manager are required.');
+      setError('A valid event name and responsible ADMIN are required.');
       return;
     }
     inFlight.current = true;

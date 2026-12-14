@@ -11,7 +11,7 @@ function StaffProfileModal({staffMember, venues, onClose, onEdit, onDelete}) {
 
     const initials = `${staffMember.fname[0]}${staffMember.lname[0]}`
 
-    const roleLabel = staffMember.roles?.map(role => role === "manager" ? "Manager" : "Door Staff").join(" / ") || "Staff"
+    const roleLabel = staffMember.roles?.map(role => role === "manager" ? "ADMIN" : "Door Staff").join(" / ") || "Staff"
 
     const hireDate = staffMember.hire_date ? new Date( `${staffMember.hire_date}T00:00:00`).toLocaleDateString("en-CA", {year: "numeric", month: "long", day: "numeric"}) : "Not set"
 

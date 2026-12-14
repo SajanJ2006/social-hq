@@ -168,7 +168,7 @@ foreign keys and unique constraints. They cover registration/guest persistence, 
 privacy, duplicate enforcement, deletion after arrival, cancellation and atomic rollback.
 They do not verify MySQL concurrency or execute the migration on Sachit's database.
 Promoter performance now uses the same canonical attendance rules, as documented
-below. The remaining dashboard widgets are not yet connected.
+below. The dashboard now uses real data as documented below.
 
 
 ## Check-in
@@ -211,17 +211,16 @@ No new SQL migration is required for this slice: the attendance fields already e
 Sachit must still verify the deployed schema and the prior event-field and guestlist
 uniqueness migrations. Automated tests and browser verification use an isolated database;
 live MySQL connectivity, deployed constraints and concurrent MySQL behavior remain
-unverified. Promoter performance is documented below; remaining dashboard widgets and Blackbook
-history are still separate work.
+unverified. Promoter performance and dashboard integration are documented below; Blackbook
+history UI still needs to consume its new read endpoint.
 
 
 ## Promoter performance and rankings (approved 2026-12-13)
 
 The manager Promoters page now reads actual promoter contact records and server-computed
 performance: team cards, top-five leaderboard, directory sorting/search and per-event
-profile history. Its Add/Edit controls remain visible but disabled: promoter
-creation/editing is a separate unfinished feature. Protected deletion is now connected. Existing promoter POST/PUT
-routes now require manager authentication; this does not make those contracts complete.
+profile history. Its Add/Edit controls remain visible but disabled pending the frontend connection.
+Protected deletion is connected. Promoter POST/PUT handlers are now implemented and tested; see below.
 
 The analytics router is registered. These read-only endpoints query the existing tables
 through SQLAlchemy; no installed stored procedures or new migration are required:
@@ -232,8 +231,8 @@ through SQLAlchemy; no installed stored procedures or new migration are required
   promoter profile unless they also have the promoter role.
 - GET /analytics/promoters/{promoter_id}: manager or that promoter only, returning the
   profile totals plus events, with Event_id/Event_name/Event_date and per-event totals.
-- GET /analytics/overview: manager-only real table counts/registration totals; these
-  counts are now available, but the dashboard overview widgets are not wired to them.
+- GET /analytics/overview: ADMIN and promoter global count cards; ADMIN additionally receives
+  booking/arrival totals. The dashboard cards now consume this endpoint; see below.
 
 Promoter responses include promoter_id, person_id, name, alias, email, phone,
 registrations, arrivals, attendance and conversion_rate. Attendance means people admitted,
@@ -257,8 +256,8 @@ are counted separately. Unknown event dates remain null.
 The dashboard promoter card reads global rankings for managers and only personal totals
 for promoters, labelled Your Performance/YOU with a guestlist link. It never describes
 a promoter's personal card as global rank one. Data is gated to the signed-in scope so
-manager peer results do not linger after an account/scope change. Remaining dashboard
-cards/event widgets still use demo data and are labelled accordingly. No cross-session
+ADMIN peer results do not linger after an account/scope change. Dashboard count/event widgets
+now use the real endpoints documented below. No cross-session
 live polling is introduced; revisit/reload to read changes from another staff session.
 
 sql-ddl/stored-procedures.sql is retained and marked LEGACY: its older calculations are
@@ -287,8 +286,8 @@ Only pre-existing UI delete controls are connected. Managers can DELETE:
 
 GET /staff/ is manager-only and provides actual contact, nullable hire/venue fields and all staff
 roles for the existing Staff directory. GET /venues/{venue_id}/tables now returns a list.
-The imported Staff/Venues UI reads real records. Staff create/edit controls remain disabled;
-venue/VIP-table create/edit are now connected as documented below.
+The imported Staff/Venues UI reads real records. Staff and venue/VIP-table create/edit
+are now connected as documented below.
 Guestlist entry deletion is unchanged: manager or owning promoter, blocked after arrival, and never
 removes the guest profile. No new reservation, account or promoter-company deletion feature/UI was added.
 
@@ -347,3 +346,101 @@ The application does not apply schema changes automatically. Live MySQL connecti
 
 Isolated relational tests cover persisted CRUD, duplicate/invalid inputs, venue/table capacity,
 reservation protection, shared table numbers across venues, authorization, missing IDs and rollback.
+
+
+## Remaining UI backend support — current progress (2026-12-13)
+
+Implemented without new tables/columns:
+
+- GET /analytics/events returns one row per EVENT, its DDL-named fields, Venue_name/Capacity,
+  registrations, arrivals, attendance (people admitted) and conversion_rate. Empty events return
+  real zeros. Managers receive all registrations; under the existing permission contract,
+  promoters receive only their credited registrations/arrivals. Door-only accounts are denied.
+  Dashboard event widgets use these same calculations. Events column connections remain pending.
+- GET /analytics/guests is manager-only: summary total_guests/attended_guests/returning_guests
+  plus each guest's person_id, registrations, arrivals, conversion_rate and category.
+- GET /analytics/guests/{person_id} is manager-only: the same guest's metrics plus registration
+  history with actual entry/event/promoter IDs/names, dates, integer status and canonical attendance.
+  Unknown guests return 404. No guest notes or unrelated guest records appear in history.
+
+All metrics reuse the operational attendance projection: conversion duplicates never fan out,
+cancelled unarrived bookings are excluded from eligible totals, and cancelled actual arrivals
+remain counted. Event totals group by Event_id; Blackbook totals group by Person_id. A guest's
+arrivals count their event visits through registrations, not their group's headcount. Existing
+UI categories are derived, not stored: New Guest (0), First-time (1), Returning (2–4), Regular (5+).
+
+Bad legacy CONVERSION links whose attendance belongs to a different guest or event are excluded
+from arrival/performance projection. They do not credit the wrong person/event. Deletion protections
+remain conservative and do not erase such legacy links automatically; resolve inconsistent records
+with Sachit. No valid arrival or booking is rewritten by these read-side checks.
+
+## Staff profiles, accounts and roles (approved 2026-12-14)
+
+POST /staff/ (201) and PUT /staff/{staff_id} require ADMIN. Both accept fname, lname,
+email, phone, hire_date, venue_id and role (internal values manager/door_staff). IDs are
+server-owned; unknown fields, invalid dates/contacts/roles and missing venues are rejected.
+Email/phone conflicts are checked across PERSON, including guests/promoters. Shared PERSON
+contact changes appear on any existing profiles using that person. Writes commit together
+or roll back on failure. Staff responses never include passwords or password hashes.
+
+Create requires password (8–1024 characters) and atomically creates PERSON, STAFF, the
+selected ADMIN/DOOR_STAFF marker and an active USER_ACCOUNT. Edit optionally accepts password;
+omitted/null/empty preserves the existing hash, nonempty hashes a replacement or creates an
+account if missing. Resetting a password never enables a disabled account. Passwords use the
+existing Argon2 helper and USER_ACCOUNT.Pass_hash, not a new field. Password reset does not
+revoke an already issued JWT; existing tokens last up to 30 minutes. Roles/account status are
+read from the database on every protected request, so permission changes apply immediately
+on the API; other browser sessions should sign in again to refresh their navigation.
+
+The directory role filter changes only the view. Role changes require Edit Profile and
+an explicit different role selection. Unchanged selection preserves existing dual staff roles;
+changed selection replaces ADMIN/DOOR_STAFF markers, preserving promoter/guest profiles,
+accounts and history. Removing one's own ADMIN role is blocked, as is removing ADMIN from
+staff responsible for an event (reassign the events first). New ADMINs have the same rights
+as existing ADMINs; Admin_level is not read by authorization and retains its nullable DB default.
+Existing levels remain intact. Promoter is deliberately absent from staff role choices.
+Visible UI labels now say ADMIN; internal manager role strings retain API compatibility.
+
+## Promoter management handlers (2026-12-14)
+
+GET /promoters/, GET /promoters/{id}, POST /promoters/ (201) and PUT /promoters/{id}
+are ADMIN-only and return the same real contact/performance shape used by the directory.
+Create/edit accept name, optional alias, optional email and optional phone, matching the
+existing UI. Blank optional values become NULL. Full Name splits its first word into Fname
+and the remainder into Lname; single-word names use Lname NULL. An unchanged visible name
+preserves historical first/last boundaries. Each part fits PERSON's 50-character fields.
+
+Contact conflicts are checked across PERSON; supplied IDs/passwords/unknown fields are
+rejected. Updates preserve registration history, role/profile IDs, other profiles and any
+existing sign-in hash. Create saves PERSON and PROMOTER atomically; it does not create a
+sign-in account because the promoter form has no password field. Existing account routes
+remain separate. These handlers are ready; connecting the existing Add/Edit UI is next work.
+
+## Real dashboard events and totals (2026-12-14)
+
+GET /analytics/overview allows ADMIN/promoter and denies door-only users. Both receive global
+counts total_guests, total_promoters, total_venues and total_upcoming_events. The latter counts
+status 1 (Scheduled), independently of the saved date. ADMIN additionally receives total_events,
+total_check_ins (raw attendance rows), total_registrations and total_arrivals (canonical metrics).
+Promoter responses expose no peer booking totals or contacts.
+
+GET /analytics/dashboard allows the same roles and returns next_event, scheduled_events and
+completed_events. Scheduled events sort by date/time/ID, with unknown dates/times last; the
+first is the next-event card. Completed events use status 3 only, latest six by date/ID,
+returned oldest to newest for the UI's last 2/4/6 selector. No new event status is introduced.
+Registration progress uses the linked VENUE.Capacity for this MVP. Unknown capacity displays
+unavailable. ADMIN metrics include all bookings; promoter metrics include only their own
+credited registrations/arrivals. Cancellation after arrival retains credit. Zero-data events
+remain real zeros. Frontend widgets support loading, empty, error/retry and account-scope
+changes without demo fallback; Sajan's layout/CSS is retained.
+
+## Sachit's database checklist for this change
+
+No new tables, columns, migration or stored procedures are needed for these handlers.
+USER_ACCOUNT.Pass_hash already stores the Argon2 hash; has_account and guest categories are
+response/calculated values, not new columns. Dashboard targets come from VENUE.Capacity.
+Project DDL.sql corrects PROMOTER.Promoter_id declaration order to INT AUTO_INCREMENT for
+fresh schema creation, with a Sachit comment. Do not ALTER/rebuild an existing table for this
+syntax correction. Verify the prior event-field and guestlist uniqueness migrations and the
+existing PERSON/STAFF/ADMIN/DOOR_STAFF/PROMOTER/USER_ACCOUNT tables before live use.
+Sachit's MySQL database and concurrent MySQL behavior have not been verified.

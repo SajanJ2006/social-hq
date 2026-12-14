@@ -335,7 +335,7 @@ function Promoters() {
                     rows = {filteredPromoters}
                     rowKey = "promoter_id"
                     emptyMessage = "No promoters found"
-                    emptyDescription = "Try changing your search or ask a manager to configure promoter records."
+                    emptyDescription = "Try changing your search or ask an ADMIN to configure promoter records."
                 />}
 
             </div>

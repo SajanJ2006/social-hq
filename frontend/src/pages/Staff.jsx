@@ -19,6 +19,8 @@ import DataTable from "../components/DataTable";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 import StaffProfileModal from "../components/StaffProfileModal";
+import StaffFormModal from "../components/StaffFormModal";
+import { createStaff, updateStaff } from '../api/staff';
 
 
 const emptyDirectory = { staff: [], venues: [] };
@@ -37,6 +39,8 @@ function Staff() {
     })
 
     const [search, setSearch] = useState("")
+    const [isCreateOpen, setIsCreateOpen] = useState(false)
+    const [editingStaff, setEditingStaff] = useState(null)
 
     const [filters, setFilters] = useState({role: "", venue: ""})
 
@@ -86,6 +90,27 @@ function Staff() {
     }
 
 
+    async function handleCreateStaff(data) {
+        if (!isManager) return
+        const saved = await createStaff(request, data)
+        directory.setData(previous => ({ ...previous, staff: [...previous.staff, saved] }))
+        setIsCreateOpen(false)
+        setSearch("")
+        resetFilters()
+    }
+    function handleEditStaff(member) {
+        if (!isManager) return
+        setSelectedStaffID(null)
+        setEditingStaff(member)
+    }
+    async function handleUpdateStaff(data) {
+        if (!isManager || !editingStaff) return
+        const saved = await updateStaff(request, editingStaff, data)
+        directory.setData(previous => ({ ...previous, staff: previous.staff.map(member => member.staff_id === saved.staff_id ? saved : member) }))
+        setEditingStaff(null)
+        setSelectedStaffID(saved.staff_id)
+    }
+
     function handleDeleteRequest(member) {
         if (!isManager) return
         setSelectedStaffID(null)
@@ -100,7 +125,7 @@ function Staff() {
             options: [
                 {
                     value: "manager",
-                    label: "Manager"
+                    label: "ADMIN"
                 },
                 {
                     value: "door_staff",
@@ -152,9 +177,7 @@ function Staff() {
 
                 <span className = {`staff-role staff-${member.role}`}>
 
-                    {member.role === "manager"
-                        ? "Manager"
-                        : member.role === "door_staff" ? "Door Staff" : "Staff"}
+                    {member.roles.map(role => role === "manager" ? "ADMIN" : "Door Staff").join(" / ") || "Staff"}
 
                 </span>
             )
@@ -216,7 +239,8 @@ function Staff() {
 
                     <ActionButton
                         icon = {Plus}
-                        disabled = {true}
+                        disabled = {unavailable || venues.length === 0}
+                        onClick = {() => setIsCreateOpen(true)}
                     >
                         Add Staff
                     </ActionButton>
@@ -237,7 +261,7 @@ function Staff() {
                 />
 
                 <StatCard
-                    title = "Managers"
+                    title = "ADMINs"
                     value = {unavailable ? "—" : totalManagers}
                     description = "Management personnel"
                     icon = {ShieldCheck}
@@ -263,7 +287,7 @@ function Staff() {
             </div>
 
 
-            <p className="guest-delete-hint">Staff creation and editing are not connected yet.</p>
+            {!unavailable && venues.length === 0 && <p className="guest-delete-hint">Create a venue before adding staff.</p>}
             {directory.loading && <LoadingState title="Loading staff…" />}
             {directory.error && <div role="alert"><p>{directory.error}</p><ActionButton onClick={directory.retry}>Retry</ActionButton></div>}
             <section className = "management-panel">
@@ -303,13 +327,13 @@ function Staff() {
                 </div>
 
 
-                <DataTable
+                {!unavailable && <DataTable
                     columns = {columns}
                     rows = {filteredStaff}
                     rowKey = "staff_id"
                     emptyMessage = "No staff members found"
                     emptyDescription = "Add a staff member or adjust your filters."
-                />
+                />}
 
             </section>
 
@@ -320,11 +344,16 @@ function Staff() {
                     staffMember = {selectedStaff}
                     venues = {venues}
                     onClose = {() => setSelectedStaffID(null)}
+                    onEdit = {isManager ? handleEditStaff : undefined}
                     onDelete = {handleDeleteRequest}
                 />
 
             )}
 
+
+            {isManager && isCreateOpen && <StaffFormModal venues={venues} onClose={() => setIsCreateOpen(false)} onSubmit={handleCreateStaff} />}
+            {isManager && editingStaff && <StaffFormModal staffMember={editingStaff} venues={venues}
+                onClose={() => { setSelectedStaffID(editingStaff.staff_id); setEditingStaff(null) }} onSubmit={handleUpdateStaff} />}
 
             <ConfirmDialog isOpen={deletion.target !== null} onClose={deletion.close} onConfirm={deletion.confirm}
                 title="Delete Staff Member" confirmLabel="Delete Staff"

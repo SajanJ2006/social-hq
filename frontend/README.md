@@ -17,7 +17,7 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## API sign-in integration
 
-Sign-in now calls `POST /auth/login`; demoUsers.js is no longer used for authentication. Sajan's layout and dashboard remain unchanged. The promoter performance card is now connected; other dashboard values remain demo data.
+Sign-in now calls `POST /auth/login`; demoUsers.js is no longer used for authentication. Sajan's layout/styles are retained. Dashboard cards and event widgets now use real data; see below.
 
 From this folder:
 
@@ -29,7 +29,7 @@ npm run dev
 
 Set `BACKEND_URL` in frontend/.env to the reachable **API server** address (default http://127.0.0.1:8000). Do not put MySQL credentials here. The browser calls /api/auth/login and Vite forwards it to /auth/login. Restart Vite after changing configuration. A remote MySQL database alone is insufficient: a reachable backend must connect to it.
 
-The existing account must have a PERSON row, USER_ACCOUNT credentials, and an application role. There is no signup or automatic account creation. A failed login preserves the entered fields and displays the API error. Network/server errors are distinct from invalid credentials. Submissions are disabled while waiting, with a 15-second timeout and no automatic retry.
+The existing account must have a PERSON row, USER_ACCOUNT credentials, and an application role. There is no public signup; ADMIN staff creation now creates the staff sign-in account. A failed login preserves the entered fields and displays the API error. Network/server errors are distinct from invalid credentials. Submissions are disabled while waiting, with a 15-second timeout and no automatic retry.
 
 The JWT is held in memory, not browser storage. This preserves the existing UI behavior: refreshing the page requires signing in again. Sign Out clears the in-memory session; the backend's stateless JWT is not revoked. `useAuth().request(path, options)` attaches the token for protected JSON API calls and clears the session after a 401 response. All returned roles are used for navigation permissions. The existing manager/promoter/door-staff order determines the header's display role. Managers/promoters land on Overview; door staff land on Check-in.
 
@@ -43,7 +43,7 @@ Events now loads /events/ and /venues/ using the signed-in request helper. Creat
 
 Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
 
-The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Protected event deletion is connected through the existing confirmation dialog; linked bookings/attendance prevent deletion. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard promoter card is connected; its other widgets remain demo-backed.
+The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Protected event deletion is connected through the existing confirmation dialog; linked bookings/attendance prevent deletion. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard is connected as documented below.
 
 
 ## Guestlists (approved 2026-12-13)
@@ -71,7 +71,7 @@ statistics refresh on loading and successful writes, without live polling.
 Backend routes and Sachit's duplicate-prevention migration are documented in
 backend/README.md. The new migration adds no columns and rewrites no statuses.
 Promoter performance and the dashboard promoter card are documented below.
-Remaining dashboard widgets still use demo data.
+Dashboard widgets now use the real endpoints documented below.
 Check-in integration is documented below. Blackbook's attendance/history connection also remains pending. Creating a guest
 through registration makes it visible when Blackbook next loads from the API.
 
@@ -97,8 +97,8 @@ fails is explicitly reported as saved. Reloading the browser still requires sign
 again, after which saved arrivals reload. Event switching reloads its guestlist; there is
 no cross-session live polling. No active events produces an empty-state message.
 
-No new migration is introduced here; verify the previous migrations with Sachit. Promoter performance is documented below. Remaining dashboard widgets and Blackbook
-attendance/history connections remain unfinished.
+No new migration is introduced here; verify the previous migrations with Sachit. Promoter performance and dashboard integration are documented below. Blackbook
+attendance/history UI connections remain unfinished.
 
 
 ## Promoter performance and rankings (approved 2026-12-13)
@@ -109,14 +109,14 @@ search, cards and profile table are retained. Counts come from the backend, incl
 zero-booking promoters; client code no longer calculates them from mock guestlists.
 Unknown admitted totals display a dash/unavailable, and API failures show errors/retry
 instead of empty history or invented zeros. Promoter Add/Edit controls remain
-disabled until the separate management contracts are implemented. Protected deletion is connected.
+disabled pending their frontend connection; backend create/edit handlers are implemented. Protected deletion is connected.
 
 The dashboard Top Promoters card uses /analytics/promoters for managers. Promoters instead
 request /analytics/promoters/me and see Your Performance, their own totals and a link to
 their guestlist. They receive no team ranks or peer records. Cached rows are gated to the
 current account scope and pending old requests are discarded. Personal results are not
 labelled as global rank one. The remaining overview totals, event information and charts
-still show demo data and are labelled as such.
+now use real data as documented below.
 
 Registrations include status 1 OR already-arrived bookings, preserving credit after
 cancellation. Arrivals count registrations; attendance sums actual party sizes. Rankings
@@ -133,8 +133,9 @@ previous migrations and configuration still require verification.
 
 Event, Blackbook guest, promoter, staff, venue and VIP-table delete buttons now make authenticated DELETE
 requests. Sajan's Staff and Venues screens/components/styling have been brought in from UI, retaining
-his layouts while replacing their mock directories with real API records. Staff
-creation/editing remains disabled. Venue/VIP-table creation/editing is now connected below. All staff roles are
+his layouts while replacing their mock directories with real API records. Staff creation/editing
+including approved role/password changes is now connected below. Venue/VIP-table
+creation/editing is connected. All staff roles are
 preserved in the directory, including manager + door staff on the same profile. Missing hire dates
 are shown as Not set.
 
@@ -161,7 +162,8 @@ DataProvider filename correction/data additions, door-staff home redirect, and a
 button styling fix. Existing API-connected event/staff/venue screens and protected deletion
 were preserved during conflict resolution; incoming mock handlers do not replace them.
 At the merge checkpoint, staff/venue/table and promoter create/edit integrations were unfinished.
-Venue/table create/edit has since been connected below; staff/promoter controls remain disabled. Only features
+Venue/table and full staff create/edit have since been connected below.
+Promoter create/edit frontend connections remain unfinished. Only features
 present on the UI branch are integration scope; absent reservation, promoter-company or
 account-creation screens are not assumed to be required new UI. No new API/SQL feature
 is implemented by this merge.
@@ -185,3 +187,48 @@ asks the user to reload and check saved state before retrying. Venue/table valid
 seating rules are enforced independently by the backend, including reservation party-size protection.
 No CSS/design changes, reservation UI, or new out-of-scope features were introduced. No new migration
 or stored procedure is required; see backend/README.md for Sachit's schema/data checks.
+
+
+## Staff creation/editing and ADMIN labels (2026-12-14)
+
+Add Staff and Edit Profile use POST /staff/ and PUT /staff/{staff_id}, with server-owned IDs,
+actual venue choices and the existing form design. Create requires a password and creates an
+active sign-in account. Edit's optional New Password is always blank initially; leaving it
+blank preserves the existing password. Passwords are sent only on create/explicit reset and
+stored by the backend as Argon2 hashes in the existing USER_ACCOUNT table, never returned.
+Existing disabled accounts stay disabled. API errors keep the form/inputs; pending saves
+block duplicate submissions and closing. Saved rows/profile/totals use the server response.
+
+The directory role dropdown only filters records. Edit Profile allows ADMIN/Door Staff role
+changes; Promoter is not a staff choice. Unchanged selection preserves dual staff roles;
+changed selection replaces staff-role markers while preserving unrelated profiles/accounts.
+Self-demotion and demotion of an event's responsible ADMIN are blocked by the API.
+Visible Manager labels are now ADMIN, with identical permissions; internal manager role codes
+remain for compatibility. Other active sessions refresh navigation after signing in again.
+
+## Real dashboard data (2026-12-14)
+
+Both ADMIN and promoter overview count cards read /analytics/overview: actual guests,
+promoters, venues and Scheduled-event count. Global count cards reveal no peer contact or
+booking details. /analytics/dashboard supplies the next scheduled event, its registration
+progress against VENUE.Capacity, the scheduled-events table and Completed-event chart.
+Scheduled status (1) is authoritative; no extra today/future-date rule is added. Chart windows
+select the latest 2/4/6 Completed (3) events. ADMIN sees all credited bookings; promoters see
+only their own registrations/arrivals. Unknown capacity/date values are not invented.
+
+Top Promoters still shows ADMIN rankings or only the signed-in promoter's own performance.
+All dashboard widgets have loading/error/empty states, errors support retry, and previous
+account data is hidden immediately on scope changes. No demo fallback or new CSS/layout was
+introduced. Updates from another session require revisiting/reloading; no live polling.
+
+## Remaining connections
+
+- Promoter Add/Edit forms: backend handlers/validation are ready, buttons remain disabled
+  pending connection to POST /promoters/ and PUT /promoters/{id}.
+- Events Registered/Arrivals columns: backend /analytics/events is ready; UI still shows dashes.
+- Blackbook attendance/categories/statistics/history: backend /analytics/guests and
+  /analytics/guests/{person_id} are ready; UI must consume them. Guest CRUD/notes are connected.
+- Sachit's live MySQL configuration, schema/migrations and full shared-database smoke test
+  remain unverified. Tests use isolated synthetic data, never his database.
+
+No new SQL columns or stored procedures are required for this change; see backend/README.md.

@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from fastapi import HTTPException
 from sqlalchemy import case, func, or_, select
 
-from models import Guestlist, Promoter, Person, Event
+from models import Guestlist, Promoter, Person, Event, Guest, Venue
 from guestlist_service import REGISTERED, attendance_projection
 
 
@@ -13,7 +13,7 @@ def metric_rows():
     eligible = or_(Guestlist.status == REGISTERED, arrived)
     valid_size = arrival.group_size >= 1
     return select(Guestlist.entry_id.label("entry_id"), Guestlist.promoter_id.label("promoter_id"),
-        Guestlist.event_id.label("event_id"),
+        Guestlist.event_id.label("event_id"), Guestlist.person_id.label("person_id"),
         case((eligible, 1), else_=0).label("registrations"),
         case((arrived, 1), else_=0).label("arrivals"),
         case((arrived & valid_size, arrival.group_size), else_=0).label("people"),
@@ -75,3 +75,60 @@ def one_promoter(db, promoter_id):
     if not rows:
         raise HTTPException(status_code=404, detail="Promoter not found")
     return rows[0]
+
+
+def event_performance(db, promoter_id=None):
+    """One result per event, including events with no registrations."""
+    rows = metric_rows()
+    query = select(rows.c.event_id, *summed_metrics(rows))
+    if promoter_id is not None:
+        query = query.where(rows.c.promoter_id == promoter_id)
+    totals = query.group_by(rows.c.event_id).subquery()
+    statement = select(Event, Venue.venue_name, Venue.capacity,
+        totals.c.registrations, totals.c.arrivals, totals.c.people, totals.c.unknown_size
+    ).outerjoin(Venue, Venue.venue_id == Event.Venue_id).outerjoin(totals, totals.c.event_id == Event.Event_id)
+    result = []
+    for event, venue_name, capacity, registrations, arrivals, people, unknown_size in db.execute(
+            statement.order_by(Event.Event_date.desc(), Event.Event_id.desc())).all():
+        result.append(dict(Event_id=event.Event_id, Event_name=event.Event_name,
+            Event_date=event.Event_date, Event_type=event.Event_type, Start_time=event.Start_time,
+            status=event.status, Staff_id=event.Staff_id, Venue_id=event.Venue_id,
+            Venue_name=venue_name, Capacity=capacity,
+            **stats(registrations, arrivals, people, unknown_size)))
+    return result
+
+
+def guest_category(arrivals):
+    # Existing final UI thresholds, not a new database field or editable label.
+    if arrivals >= 5:
+        return "Regular"
+    if arrivals >= 2:
+        return "Returning"
+    if arrivals == 1:
+        return "First-time"
+    return "New Guest"
+
+
+def guest_performance(db, person_id=None):
+    """Each guest's own registrations and arrivals across their event registrations."""
+    rows = metric_rows()
+    totals = select(rows.c.person_id, *summed_metrics(rows)).group_by(rows.c.person_id).subquery()
+    statement = select(Guest.person_id, totals.c.registrations, totals.c.arrivals,
+        totals.c.people, totals.c.unknown_size).outerjoin(totals, totals.c.person_id == Guest.person_id)
+    if person_id is not None:
+        statement = statement.where(Guest.person_id == person_id)
+    result = []
+    for identity, registrations, arrivals, people, unknown_size in db.execute(statement.order_by(Guest.person_id)).all():
+        values = stats(registrations, arrivals, people, unknown_size)
+        # Blackbook displays visits/registrations, not the size of the guest's group.
+        result.append(dict(person_id=identity, registrations=values["registrations"],
+            arrivals=values["arrivals"], conversion_rate=values["conversion_rate"],
+            category=guest_category(values["arrivals"])))
+    return result
+
+
+def blackbook_summary(db):
+    guests = guest_performance(db)
+    return dict(summary=dict(total_guests=len(guests),
+        attended_guests=sum(guest["arrivals"] > 0 for guest in guests),
+        returning_guests=sum(guest["arrivals"] >= 2 for guest in guests)), guests=guests)

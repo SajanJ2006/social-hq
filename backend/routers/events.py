@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from models import Event, Guestlist, Attendance, Reservation, Guest, Promoter, Conversion, Admin, Venue
 from schemas import EventCreate, EventResponse, EventUpdate, GuestlistCreate, GuestlistResponse, AttendanceResponse, ReservationResponse
 from database import get_db
-from routers.auth import get_current_user,require_manager,require_promoter,require_manager_or_door_staff,require_door_staff
+from routers.auth import get_current_user,require_manager,require_manager_or_promoter,require_promoter,require_manager_or_door_staff,require_door_staff
 
 router = APIRouter(
     prefix='/events',
@@ -14,12 +14,12 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=list[EventResponse])
-def get_events(db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_events(db: Session = Depends(get_db), current_user: dict = Depends(require_manager_or_promoter)):
     return db.scalars(select(Event).order_by(Event.Event_id.desc())).all()
 
 
 @router.get("/{event_id}", response_model=EventResponse)
-def get_event(event_id: int, db: Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
+def get_event(event_id: int, db: Session = Depends(get_db), current_user: dict = Depends(require_manager_or_promoter)):
     event = db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -30,7 +30,7 @@ def validate_event_references(data, db):
     if db.get(Venue, data.Venue_id) is None:
         raise HTTPException(status_code=404, detail="Venue not found")
     if db.get(Admin, data.Staff_id) is None:
-        raise HTTPException(status_code=404, detail="Responsible manager not found")
+        raise HTTPException(status_code=404, detail="Responsible ADMIN not found")
 
 
 def save_event(event, db):

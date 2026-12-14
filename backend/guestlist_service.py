@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from datetime import date
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, or_
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import aliased, selectinload
 
@@ -67,20 +67,29 @@ def attendance_projection():
     arrival = aliased(Attendance)
     # Prefer explicitly linked attendance; support legacy direct attendance too.
     # First recorded attendance wins deterministically if legacy data has duplicates.
-    linked_arrival_id = select(Conversion.attendance_id).where(
-        Conversion.entry_id == Guestlist.entry_id
+    linked_arrival_id = select(Conversion.attendance_id).join(
+        Attendance, Attendance.attendance_id == Conversion.attendance_id
+    ).where(Conversion.entry_id == Guestlist.entry_id,
+        or_(Attendance.person_id == Guestlist.person_id, Attendance.person_id.is_(None)),
+        or_(Attendance.event_id == Guestlist.event_id, Attendance.event_id.is_(None))
     ).order_by(Conversion.attendance_id).limit(1).correlate(Guestlist).scalar_subquery()
+    # Without an explicit link, BOTH identities must match. NULL is not a wildcard.
     direct_arrival_id = select(Attendance.attendance_id).where(
         Attendance.person_id == Guestlist.person_id, Attendance.event_id == Guestlist.event_id
     ).order_by(Attendance.attendance_id).limit(1).correlate(Guestlist).scalar_subquery()
     attendance_exists = select(Attendance.attendance_id).where(
         Attendance.person_id == Guestlist.person_id, Attendance.event_id == Guestlist.event_id
     ).exists()
-    conversion_exists = select(Conversion.entry_id).where(Conversion.entry_id == Guestlist.entry_id).exists()
+    conversion_exists = select(Conversion.entry_id).join(
+        Attendance, Attendance.attendance_id == Conversion.attendance_id
+    ).where(Conversion.entry_id == Guestlist.entry_id,
+        or_(Attendance.person_id == Guestlist.person_id, Attendance.person_id.is_(None)),
+        or_(Attendance.event_id == Guestlist.event_id, Attendance.event_id.is_(None))
+    ).exists()
     return arrival, func.coalesce(linked_arrival_id, direct_arrival_id), (attendance_exists | conversion_exists)
 
 
-def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
+def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None, person_id=None):
     promoter_person = aliased(Person)
     arrival, arrival_id, arrived = attendance_projection()
     statement = select(Guestlist, Person.fname, Person.lname, Person.phone, Event.Event_name,
@@ -99,6 +108,8 @@ def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
         statement = statement.where(Guestlist.entry_id == entry_id)
     if promoter_id is not None:
         statement = statement.where(Guestlist.promoter_id == promoter_id)
+    if person_id is not None:
+        statement = statement.where(Guestlist.person_id == person_id)
     rows = db.execute(statement.order_by(Guestlist.entry_id.desc())).all()
     result = []
     for entry, fname, lname, phone, event_name, alias, promoter_fname, promoter_lname, arrived, attendance_id, group_size, check_in_time in rows:
@@ -161,7 +172,7 @@ def resolve_guest(db, data):
             raise HTTPException(status_code=409, detail="This phone belongs to an existing guest with a different name. Confirm reuse without editing their profile.")
         return guest
     if db.scalar(select(Person.person_id).where(Person.phone == contact.phone)) is not None:
-        raise HTTPException(status_code=409, detail="This phone belongs to an existing person without a guest profile. Ask a manager to resolve the record.")
+        raise HTTPException(status_code=409, detail="This phone belongs to an existing person without a guest profile. Ask an ADMIN to resolve the record.")
     guest = Guest(person=Person(**contact.model_dump()))
     db.add(guest)
     db.flush()

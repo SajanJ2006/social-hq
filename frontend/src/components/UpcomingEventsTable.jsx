@@ -2,64 +2,29 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import StatusBadge from "./StatusBadge";
 import DataTable from "./DataTable";
-
-const upcomingEvents = [
-    {
-        id: 1,
-        name: "Friday Night Social",
-        genre: "Hip-Hop / R&B",
-        date: "Dec 11",
-        venue: "LIV",
-        registrations: 325,
-        status: "active"
-    },
-    {
-        id: 2,
-        name: "Saturday Sessions",
-        genre: "House / EDM",
-        date: "Dec 12",
-        venue: "BLEU",
-        registrations: 280,
-        status: "active"
-    },
-    {
-        id: 3,
-        name: "December's Very Own",
-        genre: "Hip-Hop / R&B",
-        date: "Dec 18",
-        venue: "PAPI",
-        registrations: 142,
-        status: "scheduled"
-    },
-    {
-        id: 4,
-        name: "Winter Wonderland",
-        genre: "Open Format",
-        date: "Dec 19",
-        venue: "BLXST",
-        registrations: 86,
-        status: "scheduled"
-    }
-]
+import LoadingState from './LoadingState';
+import {eventTypeLabel,eventStatusLabel,eventStatusClass} from '../config/events';
 
 const columns = [
     {
-        key: "name",
+        key: "Event_name",
         label: "Event",
         render: (event) => (
-            <div classame = "table-primary-cell">
-                <strong>(event.name)</strong>
-                <span>{event.genre}</span>
+            <div className = "table-primary-cell">
+                <strong>{event.Event_name || `Event #${event.Event_id}`}</strong>
+                <span>{eventTypeLabel(event.Event_type)}</span>
             </div>
         )
     },
     {
-        key: "date",
-        label: "Date"
+        key: "Event_date",
+        label: "Date",
+        render: event => event.Event_date ? new Date(`${event.Event_date}T00:00:00`).toLocaleDateString("en-CA",{month:"short",day:"numeric"}) : "Not set"
     },
     {
-        key: "venue",
-        label: "Venue"
+        key: "Venue_name",
+        label: "Venue",
+        render: event => event.Venue_name || "Not set"
     },
     {
         key: "registrations",
@@ -74,7 +39,7 @@ const columns = [
         key: "status",
         label: "Status",
         render: (event) => (
-            <StatusBadge status={event.status} />
+            <StatusBadge status={eventStatusClass(event.status)} label={eventStatusLabel(event.status)} />
         )
     },
     {
@@ -84,7 +49,7 @@ const columns = [
             <Link
                 to = "/events"
                 className = "table-action-button"
-                aria-label = {`Manage ${event.name}`}
+                aria-label = {`Manage ${event.Event_name}`}
             >
                 <ChevronRight size={18} />
             </Link>
@@ -92,7 +57,7 @@ const columns = [
     }
 ]
 
-function UpcomingEventsTable() {
+function UpcomingEventsTable({events=[],loading=false,error=''}) {
     return (
         <div className = "upcoming-events-card">
 
@@ -114,12 +79,13 @@ function UpcomingEventsTable() {
                 </Link>
             </div>
 
-            <DataTable
+            {loading ? <LoadingState compact title="Loading scheduled events…" /> : error ? <p>Scheduled events unavailable.</p> : <DataTable
                 columns = {columns}
-                rows = {upcomingEvents}
+                rows = {events}
+                rowKey = "Event_id"
                 emptyMessage = "No upcoming events"
                 emptyDescription = "Scheduled events will appear here."
-            />
+            />}
 
         </div>
     )

@@ -80,7 +80,7 @@ def test_promoter_can_read_only_own_performance_without_peer_rank_or_contacts(pe
     assert client.get(f"/analytics/promoters/{ids['promoter1']}",headers=headers['promoter1']).status_code == 200
     assert client.get(f"/analytics/promoters/{ids['promoter2']}",headers=headers['promoter1']).status_code == 403
     assert client.get('/analytics/promoters',headers=headers['promoter1']).status_code == 403
-    assert client.get('/analytics/overview',headers=headers['promoter1']).status_code == 403
+    assert client.get('/analytics/overview',headers=headers['promoter1']).status_code == 200
 
 
 def test_operational_door_role_does_not_grant_peer_analytics(registration_setup):
@@ -158,7 +158,7 @@ def test_overview_counts_real_eligible_registrations_and_arrivals(performance_se
     result = client.get('/analytics/overview',headers=headers['manager'])
     assert result.status_code == 200
     assert result.json() == dict(total_guests=5,total_promoters=3,total_venues=0,total_events=2,
-        total_check_ins=3,total_registrations=4,total_arrivals=3)
+        total_check_ins=3,total_registrations=4,total_arrivals=3,total_upcoming_events=0)
 
 
 def test_empty_directory_and_stable_ties_do_not_invent_performance(registration_setup):

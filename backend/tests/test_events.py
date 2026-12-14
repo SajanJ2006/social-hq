@@ -155,3 +155,14 @@ def test_failed_commit_rolls_back(events_setup, monkeypatch):
     assert response.status_code == 500
     assert response.json() == {"detail": "Failed to save event"}
     assert db.scalar(select(func.count()).select_from(Event)) == 0
+
+
+@pytest.mark.parametrize('role,expected',[('promoter',200),('door_staff',403)])
+def test_event_management_reads_follow_final_ui_permissions(events_setup,role,expected):
+    client,_,headers,data,add_user,_=events_setup
+    event_id=client.post('/events/',headers=headers,json=data).json()['Event_id']
+    person=add_user(role)
+    token=client.post('/auth/login',json={'email':person.email,'password':'test-password-only'}).json()['access_token']
+    restricted={'Authorization':'Bearer '+token}
+    assert client.get('/events/',headers=restricted).status_code==expected
+    assert client.get(f'/events/{event_id}',headers=restricted).status_code==expected
