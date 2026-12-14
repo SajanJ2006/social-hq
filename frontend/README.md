@@ -133,8 +133,8 @@ previous migrations and configuration still require verification.
 
 Event, Blackbook guest, promoter, staff, venue and VIP-table delete buttons now make authenticated DELETE
 requests. Sajan's Staff and Venues screens/components/styling have been brought in from UI, retaining
-his layouts while replacing their mock directories with real API records. Staff, venue and VIP-table
-creation/editing remain disabled; they cannot pretend to save changes locally. All staff roles are
+his layouts while replacing their mock directories with real API records. Staff
+creation/editing remains disabled. Venue/VIP-table creation/editing is now connected below. All staff roles are
 preserved in the directory, including manager + door staff on the same profile. Missing hire dates
 are shown as Not set.
 
@@ -160,8 +160,28 @@ Merged UI through 71ac84d, including Sajan's staff, venue and VIP-table form com
 DataProvider filename correction/data additions, door-staff home redirect, and access-denied
 button styling fix. Existing API-connected event/staff/venue screens and protected deletion
 were preserved during conflict resolution; incoming mock handlers do not replace them.
-Staff/venue/table and promoter create/edit integrations remain unfinished, with their
-controls disabled. Their UI components define the next integration work. Only features
+At the merge checkpoint, staff/venue/table and promoter create/edit integrations were unfinished.
+Venue/table create/edit has since been connected below; staff/promoter controls remain disabled. Only features
 present on the UI branch are integration scope; absent reservation, promoter-company or
 account-creation screens are not assumed to be required new UI. No new API/SQL feature
 is implemented by this merge.
+
+
+## Venue and VIP-table creation/editing (2026-12-13)
+
+Sajan's existing venue/table forms, fields, layout, cards and profile dialogs are retained. Add Venue,
+Edit Venue, Add Table and Edit Table now call the real API. Table number remains read-only on edit.
+The API adapter sends only editable fields, takes venue/table identity from the selected record/URL,
+and validates the returned saved identity. No fake IDs or local-only writes are used.
+
+On a confirmed save, directory/profile data and capacity/table/seat totals update, and reopening
+or revisiting loads the persisted data. Venue renaming preserves associated events through Venue_id.
+New venues appear in Events when its venue options next load. No live cross-session polling is added.
+Unknown legacy capacities/seating display dashes, and missing values become blank edit inputs.
+
+Forms await the API, retain inputs and show server errors on failure. Pending saves disable fields,
+cancel/close and repeated submission; no automatic write retry is performed. An uncertain result
+asks the user to reload and check saved state before retrying. Venue/table validation and protected
+seating rules are enforced independently by the backend, including reservation party-size protection.
+No CSS/design changes, reservation UI, or new out-of-scope features were introduced. No new migration
+or stored procedure is required; see backend/README.md for Sachit's schema/data checks.

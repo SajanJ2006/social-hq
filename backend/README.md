@@ -287,7 +287,8 @@ Only pre-existing UI delete controls are connected. Managers can DELETE:
 
 GET /staff/ is manager-only and provides actual contact, nullable hire/venue fields and all staff
 roles for the existing Staff directory. GET /venues/{venue_id}/tables now returns a list.
-The imported Staff/Venues UI reads real records; their unrelated create/edit controls stay disabled.
+The imported Staff/Venues UI reads real records. Staff create/edit controls remain disabled;
+venue/VIP-table create/edit are now connected as documented below.
 Guestlist entry deletion is unchanged: manager or owning promoter, blocked after arrival, and never
 removes the guest profile. No new reservation, account or promoter-company deletion feature/UI was added.
 
@@ -306,3 +307,43 @@ was changed by this feature. The previous event-field/guestlist migrations still
 Deletion tests use isolated SQLite with real foreign keys/authentication; they cover history protection,
 shared-role/account preservation, unused contact cleanup, table identity, permissions and rollback.
 They do not verify Sachit's live MySQL schema/connectivity or concurrent MySQL behavior.
+
+
+## Venue and VIP-table creation/editing (2026-12-13)
+
+Existing Sajan forms now save real rows. Lowercase venue/table API fields remain compatible
+with existing consumers; the underlying SQL columns and IDs are unchanged. Managers can:
+
+- POST /venues/ (201): venue_name, address, capacity. Venue_id is database-generated.
+- PUT /venues/{venue_id}: the same full editable payload; the ID is unchanged.
+- POST /venues/{venue_id}/tables (201): table_no, section, seats. The venue comes from the URL.
+- PUT /venues/{venue_id}/tables/{table_no}: section, seats only. Venue/table identity is immutable.
+
+Names/addresses are trimmed, required and limited to DDL lengths 50/100. Capacity, table number,
+section and seats must be actual positive integers within SQL INT range; booleans, decimal numbers,
+strings and client-generated venue IDs are rejected. Unknown request fields are rejected. Duplicate
+venue names are checked case-insensitively by the API (no new database UNIQUE name constraint);
+table identity is protected by the existing composite primary key.
+
+VIP seating across all tables at a venue cannot exceed its capacity, including during venue edits.
+Table edits exclude that table's old seats from the total. Parent venue locks and current locking
+reads serialize seating changes on MySQL; actual concurrent MySQL behavior remains unverified.
+A reduced seat count cannot fall below ANY saved reservation's party size, including cancelled
+reservations. Unknown/invalid reservation sizes block reductions until corrected. Reservation rows
+are not changed. Section-only edits do not reduce seating.
+
+Each write flushes and commits in one transaction, with validation failures/conflicts returning
+422/409, missing venues/tables 404, and database failures rolling back. Responses contain the actual
+saved identity and fields. Reads preserve existing manager/promoter access; door staff are denied.
+Legacy null capacity/section/seats remain readable and show as unavailable; new/full writes require
+valid values. Unknown seating is not silently counted as zero. Unknown sibling seat counts block
+capacity-dependent writes until corrected; multiple incomplete legacy records may require Sachit's
+data cleanup before the UI can save a complete seating configuration.
+
+**Sachit: no new SQL migration or stored-procedure change is needed.** These endpoints use existing
+VENUE, VENUE_TABLE and RESERVATION fields and the composite venue/table key from Project DDL.sql.
+Verify your deployed schema and previous migrations before testing; do not rebuild the database.
+The application does not apply schema changes automatically. Live MySQL connectivity/data are not verified.
+
+Isolated relational tests cover persisted CRUD, duplicate/invalid inputs, venue/table capacity,
+reservation protection, shared table numbers across venues, authorization, missing IDs and rollback.

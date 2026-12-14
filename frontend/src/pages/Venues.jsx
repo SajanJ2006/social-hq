@@ -19,6 +19,9 @@ import ConfirmDialog from "../components/ConfirmDialog";
 
 import VenueCard from "../components/VenueCard";
 import VenueProfileModal from "../components/VenueProfileModal";
+import VenueFormModal from "../components/VenueFormModal";
+import VenueTableFormModal from "../components/VenueTableFormModal";
+import { createVenue, updateVenue, createVenueTable, updateVenueTable } from '../api/venues';
 
 const emptyDirectory = { venues: [], staff: [], events: [], venueTables: [] };
 
@@ -42,16 +45,19 @@ function Venues() {
     const canManageVenues = user?.roles?.includes(ROLES.MANAGER)
 
     const [search, setSearch] = useState("")
+    const [isCreateOpen, setIsCreateOpen] = useState(false)
+    const [editingVenue, setEditingVenue] = useState(null)
+    const [tableForm, setTableForm] = useState(null)
 
     const selectedVenue = venues.find(venue => venue.venue_id === selectedVenueID)
 
     const totalVenues = venues.length
 
-    const totalCapacity = venues.reduce((total, venue) => total + venue.capacity, 0)
+    const totalCapacity = venues.some(venue => venue.capacity == null) ? null : venues.reduce((total, venue) => total + venue.capacity, 0)
 
     const totalTables = venueTables.length
 
-    const totalSeats = venueTables.reduce((total, table) => total + table.seats, 0)
+    const totalSeats = venueTables.some(table => table.seats == null) ? null : venueTables.reduce((total, table) => total + table.seats, 0)
 
     const filteredVenues = venues.filter(venue => {
 
@@ -59,6 +65,55 @@ function Venues() {
 
         return venue.venue_name.toLowerCase().includes(query) || venue.address.toLowerCase().includes(query)
     })
+
+    async function handleCreateVenue(data) {
+        if (!canManageVenues) return
+        const saved = await createVenue(request, data)
+        directory.setData(previous => ({ ...previous, venues: [...previous.venues, saved] }))
+        setIsCreateOpen(false)
+        setSearch("")
+    }
+    function handleEditVenue(venue) {
+        if (!canManageVenues) return
+        setSelectedVenueID(null)
+        setEditingVenue(venue)
+    }
+    async function handleUpdateVenue(data) {
+        if (!canManageVenues || !editingVenue) return
+        const saved = await updateVenue(request, editingVenue.venue_id, data)
+        directory.setData(previous => ({ ...previous, venues: previous.venues.map(row => row.venue_id === saved.venue_id ? saved : row) }))
+        setEditingVenue(null)
+        setSelectedVenueID(saved.venue_id)
+    }
+    function handleAddTable(venue) {
+        if (!canManageVenues) return
+        setSelectedVenueID(null)
+        setTableForm({ venue, table: null })
+    }
+    function handleEditTable(table) {
+        if (!canManageVenues) return
+        const venue = venues.find(row => row.venue_id === table.venue_id)
+        if (!venue) return
+        setSelectedVenueID(null)
+        setTableForm({ venue, table })
+    }
+    function handleCloseTableForm() {
+        setSelectedVenueID(tableForm.venue.venue_id)
+        setTableForm(null)
+    }
+    async function handleSaveTable(data) {
+        if (!canManageVenues || !tableForm) return
+        const { venue, table } = tableForm
+        const saved = table
+            ? await updateVenueTable(request, venue.venue_id, table.table_no, data)
+            : await createVenueTable(request, venue.venue_id, data)
+        directory.setData(previous => ({ ...previous,
+            venueTables: table ? previous.venueTables.map(row => row.venue_id === saved.venue_id && row.table_no === saved.table_no ? saved : row)
+                              : [...previous.venueTables, saved]
+        }))
+        setTableForm(null)
+        setSelectedVenueID(venue.venue_id)
+    }
 
     function handleRequestDeleteVenue(venue) {
         if (!canManageVenues) return
@@ -82,7 +137,8 @@ function Venues() {
                 {canManageVenues && (
                     <ActionButton
                         icon = {Plus}
-                        disabled = {true}
+                        disabled = {unavailable}
+                        onClick = {() => setIsCreateOpen(true)}
                     >
                         Add Venue
                     </ActionButton>
@@ -90,7 +146,6 @@ function Venues() {
 
             </PageHeader>
 
-            <p className="guest-delete-hint">Venue and table creation and editing are not connected yet.</p>
             {directory.loading && <LoadingState title="Loading venues…" />}
             {directory.error && <div role="alert"><p>{directory.error}</p><ActionButton onClick={directory.retry}>Retry</ActionButton></div>}
             <div className = "dashboard-stats">
@@ -105,7 +160,7 @@ function Venues() {
 
                 <StatCard
                     title = "Total Capacity"
-                    value = {totalCapacity.toLocaleString()}
+                    value = {unavailable || totalCapacity === null ? "—" : totalCapacity.toLocaleString()}
                     description = "Combined venue capacity"
                     icon = {Users}
                     color = "#ff334b"
@@ -121,7 +176,7 @@ function Venues() {
 
                 <StatCard
                     title = "VIP Seating"
-                    value = {unavailable ? "—" : totalSeats}
+                    value = {unavailable || totalSeats === null ? "—" : totalSeats}
                     description = "Total available VIP seats"
                     icon = {Armchair}
                     color = "#4ade80"
@@ -161,14 +216,15 @@ function Venues() {
 
                 </div>
 
-                {filteredVenues.length === 0 ? (
+                {unavailable ? null : filteredVenues.length === 0 ? (
 
                     <EmptyState
                         icon = {Building2}
                         title = "No venues found"
                         description = "Try changing your search or add a new venue."
-                        actionLabel = {undefined}
+                        actionLabel = {canManageVenues ? "Add Venue" : undefined}
                         actionIcon = {Plus}
+                        onAction = {canManageVenues ? () => setIsCreateOpen(true) : undefined}
 
                     />
 
@@ -202,10 +258,19 @@ function Venues() {
                     events = {events}
                     staff = {staff}
                     onClose = {() => setSelectedVenueID(null)}
+                    onEdit = {canManageVenues ? handleEditVenue : undefined}
+                    onAddTable = {canManageVenues ? handleAddTable : undefined}
+                    onEditTable = {canManageVenues ? handleEditTable : undefined}
                     onDelete = {handleRequestDeleteVenue}
                     onDeleteTable = {handleRequestDeleteTable}
                 />
             )}
+
+            {isCreateOpen && canManageVenues && <VenueFormModal isOpen onClose={() => setIsCreateOpen(false)} onSubmit={handleCreateVenue} />}
+            {editingVenue && canManageVenues && <VenueFormModal isOpen venue={editingVenue}
+                onClose={() => { setSelectedVenueID(editingVenue.venue_id); setEditingVenue(null) }} onSubmit={handleUpdateVenue} />}
+            {tableForm && canManageVenues && <VenueTableFormModal isOpen venue={tableForm.venue} table={tableForm.table}
+                onClose={handleCloseTableForm} onSubmit={handleSaveTable} />}
 
             <ConfirmDialog isOpen={venueDeletion.target !== null} onClose={venueDeletion.close} onConfirm={venueDeletion.confirm}
                 title="Delete Venue" confirmLabel="Delete Venue"

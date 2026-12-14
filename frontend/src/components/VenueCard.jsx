@@ -43,7 +43,7 @@ function VenueCard({ venue, venueTables, onClick }) {
                     <div>
                         <span>Capacity</span>
 
-                        <strong>{venue.capacity}</strong>
+                        <strong>{venue.capacity ?? "—"}</strong>
 
                     </div>
 

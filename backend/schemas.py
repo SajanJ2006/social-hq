@@ -64,27 +64,36 @@ class PromoterCreate(BaseModel):
 class PromoterUpdate(BaseModel):
     alias:str
 
-# Venue Schemas
-class VenueCreate(BaseModel):
-    address : str
-    capacity: int
-    venue_name: str
+# Venue JSON keeps the existing lowercase API contract; columns retain DDL names.
+class VenueInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    venue_name: str = Field(min_length=1, max_length=50)
+    address: str = Field(min_length=1, max_length=100)
+    capacity: int = Field(strict=True, ge=1, le=2147483647)
 
-class VenueUpdate(BaseModel):
-    address: str
-    capacity: int
-    venue_name: str
+    @field_validator("venue_name", "address", mode="before")
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
-# Venue Table Schemas
-class VenueTableCreate(BaseModel):
-    table_no : int
-    section : int
-    seats : int
 
-class VenueTableResponse(BaseModel):
-    table_no : int
-    section : int
-    seats : int
+class VenueCreate(VenueInput):
+    pass
+
+
+class VenueUpdate(VenueInput):
+    pass
+
+
+class VenueTableUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    section: int = Field(strict=True, ge=1, le=2147483647)
+    seats: int = Field(strict=True, ge=1, le=2147483647)
+
+
+class VenueTableCreate(VenueTableUpdate):
+    table_no: int = Field(strict=True, ge=1, le=2147483647)
+
 
 # Staff Schemas
 class StaffCreate(BaseModel):
@@ -285,8 +294,8 @@ class VenueResponse(BaseModel):
 class VenueTableResponse(BaseModel):
     venue_id : int
     table_no : int
-    section : int
-    seats : int
+    section : int | None
+    seats : int | None
 
     model_config = ConfigDict(from_attributes=True)
 

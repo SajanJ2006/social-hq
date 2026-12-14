@@ -12,7 +12,7 @@ function VenueProfileModal({venue, venueTables, events, staff, onClose, onEdit, 
 
     const venueEvents = events.filter(event => event.Venue_id === venue.venue_id)
 
-    const totalSeats = tables.reduce((total, table) => total + table.seats, 0)
+    const totalSeats = tables.some(table => table.seats == null) ? "—" : tables.reduce((total, table) => total + table.seats, 0)
 
     const assignedStaff = staff.filter(member => member.venue_id === venue.venue_id)
 
@@ -27,11 +27,12 @@ function VenueProfileModal({venue, venueTables, events, staff, onClose, onEdit, 
         {
             key: "section",
             label: "Section",
-            render: table => `Section ${table.section}`
+            render: table => table.section == null ? "—" : `Section ${table.section}`
         },
         {
             key: "seats",
-            label: "Seats"
+            label: "Seats",
+            render: table => table.seats ?? "—"
         },
         {
             key: "actions",
@@ -117,7 +118,7 @@ function VenueProfileModal({venue, venueTables, events, staff, onClose, onEdit, 
 
                     <div>
                         <span>Capacity</span>
-                        <strong>{venue.capacity}</strong>
+                        <strong>{venue.capacity ?? "—"}</strong>
                     </div>
 
                     <div>

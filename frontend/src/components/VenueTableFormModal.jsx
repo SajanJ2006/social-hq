@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Modal from "./Modal";
 import FormField from "./FormField";
@@ -14,11 +14,35 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
 
     const isEditing = table !== null
 
-    const [form, setForm] = useState(table ? { table_no: String(table.table_no), section: String(table.section), seats: String(table.seats)} : initialForm
+    const [form, setForm] = useState(table ? { table_no: String(table.table_no), section: table.section == null ? "" : String(table.section), seats: table.seats == null ? "" : String(table.seats)} : initialForm
     )
+
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState("")
+    const inFlight = useRef(false)
+
+    function handleClose() {
+        if (!inFlight.current) onClose()
+    }
+
+    async function save(data) {
+        if (inFlight.current) return
+        inFlight.current = true
+        setSaving(true)
+        setError("")
+        try {
+            await onSubmit(data)
+        } catch (failure) {
+            setError(`${failure.message} If the request timed out or failed, reload the directory to check whether it saved before trying again.`)
+        } finally {
+            inFlight.current = false
+            setSaving(false)
+        }
+    }
 
     function handleChange(event) {
 
+        setError("")
         const { name, value } = event.target
 
         setForm(previous => ({
@@ -30,6 +54,7 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
     function handleSubmit(event) {
 
         event.preventDefault()
+        if (inFlight.current) return
 
         const tableNumber = Number(form.table_no)
 
@@ -41,18 +66,18 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
 
         if (values.some(value => !Number.isInteger(value) || value <= 0)) {
 
-            alert("Please enter valid positive whole numbers.")
+            setError("Please enter valid positive whole numbers.")
 
             return
         }
 
-        onSubmit({venue_id: venue.venue_id, table_no: tableNumber, section: section, seats: seats})
+        void save({venue_id: venue.venue_id, table_no: tableNumber, section: section, seats: seats})
     }
 
     return (
         <Modal
             isOpen = {isOpen}
-            onClose = {onClose}
+            onClose = {handleClose}
             title = {isEditing ? "Edit Table" : "Add Table"}
             description = {`Manage VIP tables at ${venue.venue_name}.`}
             size = "small"
@@ -61,6 +86,7 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
             <form
                 className = "form-layout"
                 onSubmit = {handleSubmit}
+                aria-busy = {saving}
             >
 
                 <FormField
@@ -71,7 +97,8 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
                     onChange = {handleChange}
                     min = {1}
                     step = {1}
-                    disabled = {isEditing}
+                    max = {2147483647}
+                    disabled = {isEditing || saving}
                     required
                 />
 
@@ -82,7 +109,9 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
                     value = {form.section}
                     onChange = {handleChange}
                     min = {1}
+                    max = {2147483647}
                     step = {1}
+                    disabled = {saving}
                     required
                 />
 
@@ -93,20 +122,24 @@ function VenueTableFormModal({isOpen, onClose, onSubmit, venue, table = null}) {
                     value = {form.seats}
                     onChange = {handleChange}
                     min = {1}
+                    max = {2147483647}
                     step = {1}
+                    disabled = {saving}
                     required
                 />
 
+                {error && <p className="form-error" role="alert">{error}</p>}
                 <div className = "form-actions">
 
                     <ActionButton
                         variant = "secondary"
-                        onClick = {onClose}
+                        onClick = {handleClose}
+                        disabled = {saving}
                     >
                         Cancel
                     </ActionButton>
 
-                    <ActionButton type = "submit">
+                    <ActionButton type = "submit" loading={saving}>
 
                         {isEditing ? "Save Changes" : "Add Table"}
 
