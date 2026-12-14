@@ -62,7 +62,7 @@ No event Capacity field exists: use VENUE.Capacity. The venue list response was 
 
 For the existing database, it adds nullable Start_time TIME and status INT without backfilling values. Do not run the CREATE TABLE script over the existing database. The application does not apply migrations. Existing rows with missing values remain readable; completing an edit requires supplying valid values. Existing Event_type codes are not changed by the migration: confirm their interpretation before editing historical records.
 
-This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. Only list/get/create/update are covered; event deletion, registration/arrival totals, and other previously identified endpoint issues are not implemented by this slice.
+This event JSON naming change replaces the previous lowercase event contract. Deploy the matching frontend/backend together. List/get/create/update and protected deletion are connected. Registration/arrival totals remain unfinished; deletion is documented below.
 
 
 ## Blackbook guest profiles
@@ -89,8 +89,8 @@ DDL already permits NULL email and birthday. Verify the deployed MySQL schema ma
 The existing Blackbook layout, profile forms, search, grid/list views and birthday
 summaries are retained. Load/save failures are shown without inventing saved guests.
 Blackbook does not combine server guest IDs with the other screens' demo guestlist
-records: registration/attendance metrics and history are marked unconnected, and guest
-deletion is disabled until a separate implementation. Guestlist, Check-in and promoter performance integration are documented below.
+records: registration/attendance metrics and history are marked unconnected. Protected guest
+deletion is now connected as documented below. Guestlist, Check-in and promoter performance integration are documented below.
 Blackbook history remains a separate connection.
 
 Guest regression tests use isolated SQLite with the committed DDL's unique email/phone
@@ -219,8 +219,8 @@ history are still separate work.
 
 The manager Promoters page now reads actual promoter contact records and server-computed
 performance: team cards, top-five leaderboard, directory sorting/search and per-event
-profile history. Its Add/Edit/Delete controls remain visible but disabled: promoter
-account/profile management is a separate unfinished feature. Existing promoter POST/PUT
+profile history. Its Add/Edit controls remain visible but disabled: promoter
+creation/editing is a separate unfinished feature. Protected deletion is now connected. Existing promoter POST/PUT
 routes now require manager authentication; this does not make those contracts complete.
 
 The analytics router is registered. These read-only endpoints query the existing tables
@@ -268,3 +268,41 @@ Sachit must still verify his live MySQL configuration, schema and previous migra
 New backend tests query an isolated database with real auth/ORM data; they cover private
 owner access, actual check-ins, cancellation, zero records, legacy attendance, duplicate
 links, group totals, rounding and history. They do not verify Sachit's deployed MySQL.
+
+
+## Protected deletion — approved 2026-12-13
+
+Only pre-existing UI delete controls are connected. Managers can DELETE:
+
+- /events/{event_id}: blocked by any GUESTLIST, ATTENDANCE or RESERVATION, including cancelled bookings.
+- /guests/{person_id}: blocked by any registration, attendance or reservation through Booker_id.
+  Removes GUEST; removes PERSON only if no STAFF, PROMOTER or USER_ACCOUNT shares it, so unused
+  phone/email can be reused. Shared contact records and all accounts remain intact.
+- /promoters/{promoter_id}: blocked by any registration/reservation. Removes only PROMOTER;
+  preserves PERSON, all other profiles and USER_ACCOUNT. Performance history is never cascaded away.
+- /staff/{staff_id}: rejects self-deletion and staff responsible for any EVENT. Removes STAFF and
+  its ADMIN/DOOR_STAFF markers together; preserves PERSON, other profiles and USER_ACCOUNT.
+- /venues/{venue_id}: blocked by any events, staff, VIP tables or reservations.
+- /venues/{venue_id}/tables/{table_no}: blocked by reservations for that exact venue/table pair.
+
+GET /staff/ is manager-only and provides actual contact, nullable hire/venue fields and all staff
+roles for the existing Staff directory. GET /venues/{venue_id}/tables now returns a list.
+The imported Staff/Venues UI reads real records; their unrelated create/edit controls stay disabled.
+Guestlist entry deletion is unchanged: manager or owning promoter, blocked after arrival, and never
+removes the guest profile. No new reservation, account or promoter-company deletion feature/UI was added.
+
+These deletes lock the target and use one transaction; dependency conflicts return 409, missing records
+404 and database failures roll back. Foreign keys remain restrictive, including for concurrent inserts.
+No cascading deletion of bookings/attendance is introduced. Roles are read from the database on each
+protected request. Removing the last role preserves the account but sign-in fails until a role is restored.
+Removing staff/promoter profiles deliberately retains their contact record; account management is separate.
+
+**Sachit: no new migration or stored-procedure installation is required for this change.** The ORM now
+matches the existing Project DDL.sql: RESERVATION.Event_id, composite (Venue_id, Table_no) foreign key,
+and unique GUEST/ PROMOTER_COMPANY Booker_id. If your local schema differs, compare it with the committed
+DDL before testing; do not rebuild an existing database or add cascading deletes. No DDL/procedure text
+was changed by this feature. The previous event-field/guestlist migrations still need verification.
+
+Deletion tests use isolated SQLite with real foreign keys/authentication; they cover history protection,
+shared-role/account preservation, unused contact cleanup, table identity, permissions and rollback.
+They do not verify Sachit's live MySQL schema/connectivity or concurrent MySQL behavior.

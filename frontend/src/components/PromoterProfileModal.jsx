@@ -176,7 +176,7 @@ function PromoterProfileModal({
 
                 {!canDelete && (
                     <p className = "guest-delete-hint">
-                        Promoter creation, editing and deletion are not connected yet.
+                        Promoter creation and editing are not connected yet.
                     </p>
                 )}
 

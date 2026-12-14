@@ -1,3 +1,6 @@
+import ConfirmDialog from '../components/ConfirmDialog';
+import useDeletion from '../hooks/useDeletion';
+import { deleteGuest } from '../api/deletions';
 import { useEffect, useState } from "react";
 import { Plus, LayoutGrid, List, ArrowUpRight } from "lucide-react";
 
@@ -26,9 +29,15 @@ import {
 function Guests() {
 
     const { user, request } = useAuth()
+    const [selectedGuestID, setSelectedGuestID] = useState(null)
     const canManageGuests = user?.roles?.includes(ROLES.MANAGER) ?? false
     // Blackbook uses server guest IDs. Do not join them to the demo guestlists.
     const [guests, setGuests] = useState([])
+    const deletion = useDeletion(target => deleteGuest(request, target), target => {
+        setGuests(previous => previous.filter(row => row.person_id !== target.person_id));
+        setSelectedGuestID(null);
+    });
+
     const guestlists = null
     const events = []
     const [loading, setLoading] = useState(true)
@@ -51,7 +60,6 @@ function Guests() {
 
     const [isCreateOpen, setIsCreateOpen] = useState(false)
 
-    const [selectedGuestID, setSelectedGuestID] = useState(null)
 
     const [editingGuest, setEditingGuest] = useState(null)
 
@@ -360,6 +368,7 @@ function Guests() {
                     events = {events}
                     onClose = {() => setSelectedGuestID(null)}
                     onEdit = {handleEditGuest}
+                    onDelete = {guest => { setSelectedGuestID(null); deletion.open(guest) }}
                 />
             )}
 
@@ -375,6 +384,9 @@ function Guests() {
 
 
 
+      <ConfirmDialog isOpen={deletion.target !== null} onClose={deletion.close} onConfirm={deletion.confirm}
+        title="Delete Guest Profile" message={`Delete ${deletion.target?.fname || ""} ${deletion.target?.lname || ""}? Booking and attendance history will prevent deletion. Shared contact records and accounts are preserved.`} confirmLabel="Delete Guest"
+        loading={deletion.pending} error={deletion.error} />
         </div>
     )
 }

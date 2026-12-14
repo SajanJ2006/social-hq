@@ -138,3 +138,8 @@ def get_reservations(event_id:int, db : Session = Depends(get_db), current_user:
     reservations = db.scalars(statement).all()
 
     return reservations
+
+@router.delete("/{event_id}")
+def remove_event(event_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_event
+    return delete_event(db, event_id)

@@ -127,7 +127,7 @@ def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session
 
   return venue_table
 
-@router.get("/{venue_id}/tables", response_model=VenueTableResponse)
+@router.get("/{venue_id}/tables", response_model=list[VenueTableResponse])
 def get_tables(venue_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
   venue = db.get(Venue, venue_id)
 
@@ -168,3 +168,14 @@ def get_reservations(venue_id:int, db : Session = Depends(get_db), current_user 
   reservations = db.scalars(statement).all()
 
   return reservations
+
+@router.delete("/{venue_id}")
+def remove_venue(venue_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_venue
+    return delete_venue(db, venue_id)
+
+
+@router.delete("/{venue_id}/tables/{table_no}")
+def remove_table(venue_id: int, table_no: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_table
+    return delete_table(db, venue_id, table_no)

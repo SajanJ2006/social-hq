@@ -43,7 +43,7 @@ Events now loads /events/ and /venues/ using the signed-in request helper. Creat
 
 Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
 
-The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Deletion is disabled because no delete behavior has been approved/implemented. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard promoter card is connected; its other widgets remain demo-backed.
+The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Protected event deletion is connected through the existing confirmation dialog; linked bookings/attendance prevent deletion. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard promoter card is connected; its other widgets remain demo-backed.
 
 
 ## Guestlists (approved 2026-12-13)
@@ -108,8 +108,8 @@ history from /analytics/promoters/{promoter_id}. Sajan's layout, leaderboard, so
 search, cards and profile table are retained. Counts come from the backend, including
 zero-booking promoters; client code no longer calculates them from mock guestlists.
 Unknown admitted totals display a dash/unavailable, and API failures show errors/retry
-instead of empty history or invented zeros. Promoter Add/Edit/Delete controls remain
-disabled until the separate management contracts are implemented.
+instead of empty history or invented zeros. Promoter Add/Edit controls remain
+disabled until the separate management contracts are implemented. Protected deletion is connected.
 
 The dashboard Top Promoters card uses /analytics/promoters for managers. Promoters instead
 request /analytics/promoters/me and see Your Performance, their own totals and a link to
@@ -127,3 +127,28 @@ sizes. These are all-time totals with no automatic cross-session polling.
 No new migration or stored-procedure installation is needed. Refer to backend/README.md
 for the current API contract and the legacy-procedure warning. Sachit's live database,
 previous migrations and configuration still require verification.
+
+
+## Existing delete controls (approved 2026-12-13)
+
+Event, Blackbook guest, promoter, staff, venue and VIP-table delete buttons now make authenticated DELETE
+requests. Sajan's Staff and Venues screens/components/styling have been brought in from UI, retaining
+his layouts while replacing their mock directories with real API records. Staff, venue and VIP-table
+creation/editing remain disabled; they cannot pretend to save changes locally. All staff roles are
+preserved in the directory, including manager + door staff on the same profile. Missing hire dates
+are shown as Not set.
+
+Confirmations retain the existing ConfirmDialog design. Rows/totals change only on API success.
+Failures show the server reason without removing the record. Confirmation cannot be submitted twice
+or dismissed while a request is pending. Data loads have error/retry states and never fall back to mocks.
+Lists on other open pages/sessions refresh when revisited/reloaded; no live polling was added.
+
+Managers alone use these six deletion controls. Existing guestlist deletion still supports managers
+and owning promoters before check-in. API checks independently protect all linked registration,
+attendance and reservation history, even when UI data is stale. Venue deletion also blocks linked
+staff and tables; staff cannot delete themselves or remove an event's responsible manager.
+
+Staff/promoter deletion preserves the contact, account and other profiles. Guest deletion cleans up
+PERSON only if it is no longer shared by staff, promoters or an account. An account with no remaining
+role cannot sign in. This feature adds no reservation/account/promoter-company delete UI.
+No new migration/procedure installation is needed; see backend/README.md for Sachit's schema checks.

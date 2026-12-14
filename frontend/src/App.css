@@ -3326,3 +3326,417 @@
   }
 
 }
+
+/* Venue DIrectory */
+
+.venue-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.venue-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #141416;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.venue-card:hover {
+  transform: translateY(-3px);
+  border-color: #45454d;
+}
+
+.venue-card:focus-visible {
+  outline: 2px solid #397bff;
+  outline-offset: 3px;
+}
+
+
+/* Venue Card Design */
+
+.venue-card-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 140px;
+  padding: 24px;
+  background: #080809;
+}
+
+.venue-card-banner h2 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.venue-card-banner > span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--color-muted);
+}
+
+.venue-card-stripe {
+  height: 4px;
+  width: 100%;
+}
+
+
+/* Venue Card Info */
+
+.venue-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  flex: 1;
+}
+
+.venue-card-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.venue-card-address svg {
+  flex-shrink: 0;
+}
+
+.venue-card-address span {
+  overflow-wrap: anywhere;
+}
+
+.venue-card-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.venue-card-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.venue-card-stats span {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.venue-card-stats strong {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.venue-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #29292e;
+  padding-top: 16px;
+  margin-top: auto;
+}
+
+.venue-card-footer span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #397bff;
+}
+
+.venue-card-footer svg {
+  color: var(--color-muted);
+}
+
+
+/* Venue Profile Design */
+
+.venue-profile-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.venue-profile-heading h2 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.venue-profile-heading .venue-card-address {
+  font-size: 14px;
+}
+
+
+/* Venue Menu Accessability */
+
+@media (max-width: 768px) {
+
+  .venue-directory-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+  }
+
+  .venue-card-banner {
+      min-height: 110px;
+      padding: 16px;
+  }
+
+  .venue-card-banner h2 {
+      font-size: 28px;
+  }
+
+  .venue-card-banner > span {
+      font-size: 9px;
+      letter-spacing: 2px;
+  }
+
+  .venue-card-body {
+      padding: 16px;
+      gap: 16px;
+  }
+
+  .venue-card-stats strong {
+      font-size: 24px;
+  }
+
+  .venue-profile-heading h2 {
+      font-size: 28px;
+  }
+
+}
+
+@media (max-width: 540px) {
+
+  .venue-directory-grid {
+      grid-template-columns: 1fr;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .venue-card {
+      transition: none;
+  }
+
+  .venue-card:hover {
+      transform: none;
+  }
+
+}
+
+/* Last bit of css */
+
+/* Staff Management Stuff */
+
+.staff-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.staff-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.staff-avatar.staff-manager {
+  color: #ff334b;
+  background: rgba(255, 51, 75, 0.12);
+  border: 1px solid rgba(255, 51, 75, 0.25);
+}
+
+.staff-avatar.staff-door_staff {
+  color: #ffd230;
+  background: rgba(255, 210, 48, 0.12);
+  border: 1px solid rgba(255, 210, 48, 0.25);
+}
+
+
+/* Staff Role Badges */
+
+.staff-role {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.staff-role.staff-manager {
+  color: #ff334b;
+  background: rgba(255, 51, 75, 0.10);
+}
+
+.staff-role.staff-door_staff {
+  color: #ffd230;
+  background: rgba(255, 210, 48, 0.10);
+}
+
+
+/* Staff Directory */
+
+.staff-page .data-table {
+  min-width: 900px;
+}
+
+.staff-identity .table-primary-cell span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.staff-page .table-action-button {
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.staff-page .table-action-button:hover {
+  color: #397bff;
+  background: rgba(57, 123, 255, 0.10);
+}
+
+
+/* Staff Profile */
+
+.staff-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #29292e;
+}
+
+.staff-avatar-large {
+  width: 76px;
+  height: 76px;
+  font-size: 28px;
+}
+
+.staff-profile-heading h2 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.staff-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.staff-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  background: #0c0c0e;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+}
+
+.staff-contact-item svg {
+  color: #397bff;
+  flex-shrink: 0;
+}
+
+.staff-contact-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.staff-contact-item span {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.staff-contact-item strong {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+
+/* Responsive Staff Management */
+
+@media (max-width: 768px) {
+
+  .staff-profile-heading {
+      gap: 14px;
+  }
+
+  .staff-profile-heading h2 {
+      font-size: 24px;
+  }
+
+  .staff-avatar-large {
+      width: 60px;
+      height: 60px;
+      font-size: 22px;
+  }
+
+  .staff-contact-item {
+      padding: 14px;
+  }
+}
+
+@media (max-width: 540px) {
+
+  .staff-contact-grid {
+      grid-template-columns: 1fr;
+  }
+
+  .staff-profile-heading h2 {
+      font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .staff-page .table-action-button {
+      transition: none;
+  }
+}

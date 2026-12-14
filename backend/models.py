@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean, Time, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Date, ForeignKey, DateTime, Boolean, Time, UniqueConstraint, ForeignKeyConstraint
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -25,7 +25,7 @@ class Guest(Base):
 
     birthday = Column("Birthday", Date)
     notes = Column("Notes", String(500))
-    booker_id = Column("Booker_id", Integer)
+    booker_id = Column("Booker_id", Integer, unique=True)
 
     person = relationship("Person", back_populates="guest")
     attendance = relationship("Attendance", back_populates="guest")
@@ -131,12 +131,17 @@ class Attendance(Base):
 
 class Reservation(Base):
     __tablename__ = "RESERVATION"
+    # Match the existing DDL: table identity is (Venue_id, Table_no), not Table_no alone.
+    __table_args__ = (ForeignKeyConstraint(
+        ["Venue_id", "Table_no"], ["VENUE_TABLE.Venue_id", "VENUE_TABLE.Table_no"]
+    ),)
 
     reservation_id = Column("Reservation_id",Integer ,autoincrement=True, primary_key=True)
     party_size = Column("Party_size", Integer)
     status = Column("Status", Integer)
-    table_no = Column("Table_no", Integer, ForeignKey("VENUE_TABLE.Table_no"))
-    venue_id = Column("Venue_id", Integer, ForeignKey("VENUE.Venue_id"))
+    table_no = Column("Table_no", Integer)
+    venue_id = Column("Venue_id", Integer)
+    event_id = Column("Event_id", Integer, ForeignKey("EVENT.Event_id"))
     guest_bid = Column("Guest_bid", Integer, ForeignKey("GUEST.Booker_id"))
     promoter_bid = Column("Promoter_bid", Integer, ForeignKey("PROMOTER.Promoter_id"))
     pcompany_bid = Column("PCompany_bid", Integer, ForeignKey("PROMOTER_COMPANY.Booker_id"))
@@ -147,7 +152,7 @@ class Promoter_Company(Base):
     company_id = Column("Company_id", Integer, autoincrement=True, primary_key=True)
     company_name = Column("Company_name", String(50))
     company_phone = Column("Company_phone", String(12))
-    booker_id = Column("Booker_id", Integer)
+    booker_id = Column("Booker_id", Integer, unique=True)
 
 
 class Conversion(Base):

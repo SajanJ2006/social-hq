@@ -56,7 +56,7 @@ it('loads real events and shows venue capacity without an event capacity input',
   expect(screen.getByRole('cell', { name: 'Real Venue' })).toBeTruthy();
   expect(screen.getByRole('cell', { name: '250' })).toBeTruthy();
   expect(screen.getByRole('cell', { name: 'Scheduled' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Delete Stored Event' }).disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Delete Stored Event' }).disabled).toBe(false);
 });
 
 it('creates with exact DDL keys, numeric codes including zero, and persists when remounted', async () => {

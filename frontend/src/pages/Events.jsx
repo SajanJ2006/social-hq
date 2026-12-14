@@ -1,3 +1,6 @@
+import ConfirmDialog from '../components/ConfirmDialog';
+import useDeletion from '../hooks/useDeletion';
+import { deleteEvent } from '../api/deletions';
 import { useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import ActionButton from '../components/ActionButton';
@@ -18,6 +21,11 @@ function Events() {
   const { user, request } = useAuth();
   const canManageEvents = user.roles.includes(ROLES.MANAGER);
   const [events, setEvents] = useState([]);
+    const deletion = useDeletion(target => deleteEvent(request, target), target => {
+        setEvents(previous => previous.filter(row => row.Event_id !== target.Event_id));
+
+    });
+
   const [venues, setVenues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -73,7 +81,7 @@ function Events() {
     { key: 'status', label: 'Status', render: event => <StatusBadge status={eventStatusClass(event.status)} label={eventStatusLabel(event.status)} /> },
     { key: 'actions', label: 'Actions', render: event => <div className="table-row-actions">
       <button type="button" className="table-action-button" aria-label={`Edit ${event.Event_name}`} onClick={() => setEditingEvent(event)}><Pencil size={16} /></button>
-      <button type="button" className="table-action-button table-action-danger" aria-label={`Delete ${event.Event_name}`} disabled title="Event deletion is not implemented. Use Edit to change status."><Trash2 size={16} /></button>
+      <button type="button" className="table-action-button table-action-danger" aria-label={`Delete ${event.Event_name}`} onClick={() => deletion.open(event)} title="Delete event"><Trash2 size={16} /></button>
     </div> },
   ];
 
@@ -102,6 +110,9 @@ function Events() {
       </div>
       {isCreateOpen && <EventFormModal isOpen onClose={() => setIsCreateOpen(false)} onSubmit={handleCreateEvent} venues={venues} Staff_id={user.staffID} />}
       {editingEvent && <EventFormModal key={editingEvent.Event_id} isOpen event={editingEvent} onClose={() => setEditingEvent(null)} onSubmit={handleUpdateEvent} venues={venues} Staff_id={editingEvent.Staff_id ?? user.staffID} />}
+      <ConfirmDialog isOpen={deletion.target !== null} onClose={deletion.close} onConfirm={deletion.confirm}
+        title="Delete Event" message={`Delete ${deletion.target?.Event_name || "this event"}? Events with registrations, attendance or reservations cannot be deleted.`} confirmLabel="Delete Event"
+        loading={deletion.pending} error={deletion.error} />
     </div>
   );
 }

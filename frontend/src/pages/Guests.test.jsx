@@ -82,7 +82,7 @@ it('edits a stored profile and uses Person_id without changing it', async () => 
   await screen.findByRole('heading', { name: 'Stored Guest' });
   await interaction.click(screen.getByRole('button', { name: /Stored Guest/ }));
   const profile = screen.getByRole('dialog', { name: 'Guest Profile' });
-  expect(within(profile).getByRole('button', { name: 'Delete Guest' }).disabled).toBe(true);
+  expect(within(profile).getByRole('button', { name: 'Delete Guest' }).disabled).toBe(false);
   expect(within(profile).getByText('Registration history not connected')).toBeTruthy();
   await interaction.click(within(profile).getByRole('button', { name: 'Edit Profile' }));
   const dialog = screen.getByRole('dialog', { name: 'Edit Guest Profile' });

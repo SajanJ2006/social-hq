@@ -1,3 +1,6 @@
+import ConfirmDialog from '../components/ConfirmDialog';
+import useDeletion from '../hooks/useDeletion';
+import { deletePromoter } from '../api/deletions';
 import { useEffect, useState } from "react";
 
 import { Plus, Users, ClipboardList, UserCheck, TrendingUp, ArrowUpRight } from "lucide-react";
@@ -22,12 +25,18 @@ import { getPromoterStats, getPromoterRankings } from "../utils/promoterAnalytic
 function Promoters() {
 
     const { user, request } = useAuth()
+    const [profile, setProfile] = useState(null)
+    const [selectedPromoterID, setSelectedPromoterID] = useState(null)
 
     const [promoters, setPromoters] = useState([])
+    const deletion = useDeletion(target => deletePromoter(request, target), target => {
+        setPromoters(previous => previous.filter(row => row.promoter_id !== target.promoter_id));
+        setSelectedPromoterID(null); setProfile(null);
+    });
+
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState("")
     const [reload, setReload] = useState(0)
-    const [profile, setProfile] = useState(null)
     const [profileLoading, setProfileLoading] = useState(false)
     const [profileError, setProfileError] = useState("")
     const [profileReload, setProfileReload] = useState(0)
@@ -48,7 +57,6 @@ function Promoters() {
 
     const [filters, setFilters] = useState({sort: ""})
 
-    const [selectedPromoterID, setSelectedPromoterID] = useState(null)
 
     useEffect(() => {
         if (selectedPromoterID === null) return
@@ -275,7 +283,7 @@ function Promoters() {
 
             </div>
 
-            <p className="guest-delete-hint">Promoter creation, editing and deletion are not connected yet.</p>
+            <p className="guest-delete-hint">Promoter creation and editing are not connected yet.</p>
 
             {!unavailable && <PromoterLeaderboard
                 promoters = {promoters}
@@ -340,10 +348,14 @@ function Promoters() {
                     error = {profileError}
                     onRetry = {() => { setProfileLoading(true); setProfileReload(value => value + 1) }}
                     onClose = {() => setSelectedPromoterID(null)}
+                    onDelete = {canManagePromoters ? promoter => { setSelectedPromoterID(null); deletion.open(promoter) } : undefined}
                 />
             )}
 
 
+      <ConfirmDialog isOpen={deletion.target !== null} onClose={deletion.close} onConfirm={deletion.confirm}
+        title="Delete Promoter" message={`Delete ${deletion.target?.name || "this promoter"}? Registrations or reservations prevent deletion. Contact details, other roles and the sign-in account are preserved.`} confirmLabel="Delete Promoter"
+        loading={deletion.pending} error={deletion.error} />
         </div>
     )
 }

@@ -95,7 +95,7 @@ def get_responses(promoter_id:int, db : Session = Depends(get_db), current_user 
             status_code=404,
             detail="Promoter not found"
         )
-    
+
     if "manager" not in current_user["roles"]:
         if (
             "promoter" not in current_user["roles"]
@@ -111,4 +111,9 @@ def get_responses(promoter_id:int, db : Session = Depends(get_db), current_user 
     reservations = db.scalars(statement).all()
 
     return reservations
-    
+
+
+@router.delete("/{promoter_id}")
+def remove_promoter(promoter_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_promoter
+    return delete_promoter(db, promoter_id)
