@@ -1,170 +1,166 @@
+from contextlib import contextmanager
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session, selectinload
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from models import Venue, VenueTable, Reservation
-from schemas import VenueCreate, VenueResponse, VenueUpdate, VenueTableCreate, VenueTableResponse, ReservationResponse
+from schemas import (VenueCreate, VenueUpdate, VenueResponse, VenueTableCreate,
+                     VenueTableUpdate, VenueTableResponse, ReservationResponse)
 from database import get_db
-from auth import get_current_user,require_door_staff,require_manager_or_door_staff,require_manager,require_promoter
+from routers.auth import get_current_user, require_manager
 
-router = APIRouter(
-  prefix="/venues",
-  tags=["Venues"]
-)
-
-@router.get("/", response_model=VenueResponse)
-def get_venues(db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-  statement = select(Venue)
-
-  if not any(
-          role in current_user["roles"]
-          for role in ["manager", "promoter"]
-      ):
-          raise HTTPException(
-              status_code=403,
-              detail="You do not have permission to view venues"
-          )
-  
-  venues = db.scalars(statement).all()
-  
-  return venues
+router = APIRouter(prefix="/venues", tags=["Venues"])
 
 
-@router.post("/", response_model=VenueResponse)
-def add_venue(venue_data : VenueCreate, db:Session = Depends(get_db), current_user : dict = Depends(require_manager)):
-  try :
-    venue = Venue(
-      venue_id = venue_data.venue_id,
-      capacity = venue_data.capacity,
-      venue_name = venue_data.venue_name,
-      address = venue_data.address
-    )
-    
-    
-    db.add(venue)
-    
-    db.commit()
-    
-    db.refresh(venue)
-    
+@contextmanager
+def venue_transaction(db):
+    try:
+        yield
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Venue or table conflicts with existing records. Reload and try again.")
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(500, "Failed to save venue or table changes")
+
+
+def require_venue_reader(user):
+    if not any(role in user["roles"] for role in ("manager", "promoter")):
+        raise HTTPException(403, "You do not have permission to view venues")
+
+
+def find_venue(db, venue_id, lock=False):
+    query = select(Venue).where(Venue.venue_id == venue_id)
+    venue = db.scalar(query.with_for_update().execution_options(populate_existing=True) if lock else query)
+    if venue is None:
+        raise HTTPException(404, "Venue not found")
     return venue
-  except Exception:
-    db.rollback()
-    raise HTTPException(
-      status_code=500,
-      detail="Failed to create venue"
-    )
+
+
+def check_venue_name(db, name, excluded_id=None):
+    query = select(Venue.venue_id).where(func.lower(func.trim(Venue.venue_name)) == name.lower())
+    if excluded_id is not None:
+        query = query.where(Venue.venue_id != excluded_id)
+    if db.scalar(query.limit(1)) is not None:
+        raise HTTPException(409, "A venue with this name already exists.")
+
+
+def check_seating_capacity(db, venue_id, capacity, excluded_table=None, proposed_seats=0):
+    if capacity is None or capacity < 1:
+        raise HTTPException(409, "Set a valid venue capacity before saving VIP tables.")
+    query = select(VenueTable.seats).where(VenueTable.venue_id == venue_id)
+    if excluded_table is not None:
+        query = query.where(VenueTable.table_no != excluded_table)
+    # A locking read sees current rows even under MySQL REPEATABLE READ.
+    seats = db.scalars(query.with_for_update()).all()
+    if any(value is None or value < 1 for value in seats):
+        raise HTTPException(409, "Existing VIP tables have unknown or invalid seat counts. Correct those records before changing seating capacity.")
+    if sum(seats) + proposed_seats > capacity:
+        raise HTTPException(409, "Total VIP seating cannot exceed the venue capacity.")
+
+
+@router.get("/", response_model=list[VenueResponse])
+def get_venues(db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    require_venue_reader(user)
+    return db.scalars(select(Venue).order_by(Venue.venue_id)).all()
+
 
 @router.get("/{venue_id}", response_model=VenueResponse)
-def get_venue(venue_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-  statement = (select(Venue).where(Venue.venue_id == venue_id))
+def get_venue(venue_id: int, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    require_venue_reader(user)
+    return find_venue(db, venue_id)
 
-  if not any(
-          role in current_user["roles"]
-          for role in ["manager", "promoter"]
-      ):
-          raise HTTPException(
-              status_code=403,
-              detail="You do not have permission to view venues"
-          )
 
-  venue = db.scalars(statement).first()
-
-  return venue
+@router.post("/", response_model=VenueResponse, status_code=201)
+def add_venue(data: VenueCreate, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with venue_transaction(db):
+        check_venue_name(db, data.venue_name)
+        venue = Venue(**data.model_dump())  # Venue_id is generated by the database.
+        db.add(venue)
+        db.flush()
+        response = VenueResponse.model_validate(venue)
+    return response
 
 
 @router.put("/{venue_id}", response_model=VenueResponse)
-def update_venue(venue_id:int, venue_data:VenueUpdate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
-  venue = db.get(Venue, venue_id)
-
-  if venue is None:
-    db.rollback()
-    raise HTTPException(
-      status_code=404,
-      detail="Failed to find venue"
-    )  
-
-  try:
-    venue.venue_name = venue_data.venue_name
-    venue.address = venue_data.address
-    venue.capacity = venue_data.capacity
-
-    db.commit()
-    db.refresh(venue)
-
-    return venue
-  except Exception:
-    db.rollback()
-    raise HTTPException(
-      status_code=500,
-      detail="Failed to update guest"
-    )
+def update_venue(venue_id: int, data: VenueUpdate, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with venue_transaction(db):
+        venue = find_venue(db, venue_id, lock=True)
+        check_venue_name(db, data.venue_name, venue_id)
+        check_seating_capacity(db, venue_id, data.capacity)
+        for field, value in data.model_dump().items():
+            setattr(venue, field, value)
+        db.flush()
+        response = VenueResponse.model_validate(venue)
+    return response
 
 
+@router.get("/{venue_id}/tables", response_model=list[VenueTableResponse])
+def get_tables(venue_id: int, db: Session = Depends(get_db), user: dict = Depends(get_current_user)):
+    require_venue_reader(user)
+    find_venue(db, venue_id)
+    return db.scalars(select(VenueTable).where(VenueTable.venue_id == venue_id).order_by(VenueTable.table_no)).all()
 
-@router.post("/{venue_id}/tables", response_model=VenueTableResponse)
-def create_venue_table(venue_id: int, table_data: VenueTableCreate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
-  venue = db.get(Venue, venue_id)
 
-  if venue is None:
-    raise HTTPException(
-      status_code=404,
-      detail="Venue not found"
-    )
+@router.post("/{venue_id}/tables", response_model=VenueTableResponse, status_code=201)
+def create_venue_table(venue_id: int, data: VenueTableCreate, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with venue_transaction(db):
+        # All seating changes for a venue serialize through this parent lock on MySQL.
+        venue = find_venue(db, venue_id, lock=True)
+        if db.get(VenueTable, (venue_id, data.table_no)) is not None:
+            raise HTTPException(409, "This table number already exists at this venue.")
+        check_seating_capacity(db, venue_id, venue.capacity, proposed_seats=data.seats)
+        table = VenueTable(venue_id=venue_id, **data.model_dump())
+        db.add(table)
+        db.flush()
+        response = VenueTableResponse.model_validate(table)
+    return response
 
-  venue_table = VenueTable(
-    venue_id = venue_id,
-    table_no = table_data.table_no,
-    section = table_data.section,
-    seats = table_data.seats
-  )
 
-  db.add(venue_table)
+@router.put("/{venue_id}/tables/{table_no}", response_model=VenueTableResponse)
+def update_venue_table(venue_id: int, table_no: int, data: VenueTableUpdate,
+                       db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    with venue_transaction(db):
+        venue = find_venue(db, venue_id, lock=True)
+        table = db.scalar(select(VenueTable).where(VenueTable.venue_id == venue_id,
+                             VenueTable.table_no == table_no).with_for_update().execution_options(populate_existing=True))
+        if table is None:
+            raise HTTPException(404, "VIP table not found")
+        check_seating_capacity(db, venue_id, venue.capacity, excluded_table=table_no, proposed_seats=data.seats)
+        if table.seats is None or data.seats < table.seats:
+            bookings = db.scalars(select(Reservation.party_size).where(
+                Reservation.venue_id == venue_id, Reservation.table_no == table_no
+            ).with_for_update()).all()
+            if any(size is None or size < 1 for size in bookings):
+                raise HTTPException(409, "Reservation party sizes are unknown or invalid. Correct them before reducing table seating.")
+            if any(size > data.seats for size in bookings):
+                raise HTTPException(409, "Table seating cannot be reduced below an existing reservation's party size.")
+        table.section = data.section
+        table.seats = data.seats
+        db.flush()
+        response = VenueTableResponse.model_validate(table)
+    return response
 
-  db.commit()
-
-  db.refresh(venue_table)
-
-  return venue_table
-
-@router.get("/{venue_id}/tables", response_model=VenueTableResponse)
-def get_tables(venue_id:int, db : Session = Depends(get_db), current_user: dict = Depends(get_current_user)):
-  venue = db.get(Venue, venue_id)
-
-  if not any(
-        role in current_user["roles"]
-        for role in ["manager", "promoter"]
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="You do not have permission to view venues"
-        ) 
-
-  if venue is None:
-    db.rollback()
-    raise HTTPException(
-      status_code=404,
-      detail="Venue not found"
-    )
-
-  statement = select(VenueTable).where(VenueTable.venue_id == venue_id)
-
-  tables = db.scalars(statement).all()
-
-  return tables
 
 @router.get("/{venue_id}/reservations", response_model=list[ReservationResponse])
-def get_reservations(venue_id:int, db : Session = Depends(get_db), current_user : dict = Depends(require_manager)):
-  venue = db.get(Venue, venue_id)
+def get_reservations(venue_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    find_venue(db, venue_id)
+    return db.scalars(select(Reservation).where(Reservation.venue_id == venue_id)).all()
 
-  if venue is None:
-    raise HTTPException(
-      status_code=404,
-      detail="Venue not found"
-    )
 
-  statement = select(Reservation).where(Reservation.venue_id == venue_id)
+@router.delete("/{venue_id}")
+def remove_venue(venue_id: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_venue
+    return delete_venue(db, venue_id)
 
-  reservations = db.scalars(statement).all()
 
-  return reservations
+@router.delete("/{venue_id}/tables/{table_no}")
+def remove_table(venue_id: int, table_no: int, db: Session = Depends(get_db), user: dict = Depends(require_manager)):
+    from deletion_service import delete_table
+    return delete_table(db, venue_id, table_no)

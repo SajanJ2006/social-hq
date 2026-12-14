@@ -18,7 +18,7 @@ CREATE TABLE GUEST(
 CREATE TABLE PROMOTER(
     Person_id INT, 
     Alias varchar(50),
-    Promoter_id AUTO_INCREMENT INT,
+    Promoter_id INT AUTO_INCREMENT,
     FOREIGN KEY (Person_id) REFERENCES PERSON(Person_id),
     PRIMARY KEY(Promoter_id)
 );
@@ -51,13 +51,16 @@ CREATE TABLE DOOR_STAFF(
     FOREIGN KEY (Staff_id) REFERENCES STAFF(Staff_id)
 );
 
+-- TODO: contract update
 CREATE TABLE `EVENT`(
     Event_id INT AUTO_INCREMENT PRIMARY KEY,
     Event_name varchar(50),
     Event_date DATE,
-    Event_type INT, 
-    Staff_id INT, 
+    Event_type INT,
+    Staff_id INT,
     Venue_id INT,
+    Start_time TIME NULL,
+    Status INT NULL,
     FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
     FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
 );
@@ -95,6 +98,8 @@ CREATE TABLE GUESTLIST(
     Promoter_id INT, 
     Person_id INT, 
     Event_id INT,
+    -- Prevent the same guest being registered twice for one event.
+    CONSTRAINT uq_guestlist_person_event UNIQUE (Person_id, Event_id),
     FOREIGN KEY (Person_id) REFERENCES GUEST(Person_id),
     FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id),
     FOREIGN KEY (Event_id) REFERENCES `EVENT`(Event_id)

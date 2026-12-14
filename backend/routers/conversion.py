@@ -5,7 +5,7 @@ from sqlalchemy import select
 from models import Conversion, Guestlist, Attendance
 from schemas import ConversionCreate, ConversionResponse
 from database import get_db
-from auth import get_current_user, require_manager
+from routers.auth import get_current_user, require_manager
 
 router = APIRouter(
     prefix='/conversion',

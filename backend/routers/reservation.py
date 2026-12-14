@@ -5,7 +5,7 @@ from sqlalchemy import select
 from models import Reservation, Event, VenueTable
 from schemas import ReservationCreate, ReservationUpdate, ReservationResponse
 from database import get_db
-from auth import get_current_user, require_manager, require_promoter, require_manager_or_door_staff, require_door_staff
+from routers.auth import get_current_user, require_manager, require_promoter, require_manager_or_door_staff, require_door_staff
 
 router = APIRouter(
     prefix='/reservations',
@@ -65,7 +65,7 @@ def create_reservation(event_id:int,data:ReservationCreate, db : Session = Depen
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    if event.venue_id != data.venue_id:
+    if event.Venue_id != data.venue_id:
         raise HTTPException(
             status_code=400,
             detail="The selected venue does not belong to this event"
