@@ -3770,3 +3770,35 @@
       transition: none;
   }
 }
+/* Guest registration picker uses the existing modal and form styling. */
+.guest-picker { display: grid; gap: 12px; }
+.guest-picker-results {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.guest-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  background: transparent;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+.guest-picker-option span { color: var(--color-muted); }
+.guest-picker-option[aria-selected="true"], .guest-picker-option:hover { background: var(--color-content); }
+.guest-picker-option:focus-visible { outline: 2px solid var(--color-red); outline-offset: -2px; }
+.guest-picker-selection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }

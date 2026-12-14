@@ -1,6 +1,7 @@
 """Guestlist ownership and contact-only responses shared by the route aliases."""
 from contextlib import contextmanager
 from datetime import date
+import re
 
 from fastapi import HTTPException
 from sqlalchemy import func, select, or_
@@ -151,6 +152,31 @@ def find_guest_by_phone(db, phone):
         .options(selectinload(Guest.person)).where(Person.phone == phone))
 
 
+
+def search_registration_guests(db, query):
+    """Bounded, contact-only search; never load the private Blackbook directory."""
+    query = query.strip()
+    statement = select(Guest).join(Person, Guest.person_id == Person.person_id).options(selectinload(Guest.person))
+    if re.fullmatch(r"[0-9\s()+.\-]+", query):
+        digits = "".join(char for char in query if char in "0123456789")
+        if len(digits) == 11 and digits.startswith("1"):
+            digits = digits[1:]
+        if not 4 <= len(digits) <= 10:
+            raise HTTPException(status_code=422, detail="Enter at least 4 phone digits, up to a complete 10-digit number")
+        # A complete phone number is an identity, not a partial match.
+        statement = statement.where(Person.phone == digits if len(digits) == 10 else Person.phone.contains(digits))
+    else:
+        tokens = query.lower().split()
+        if len(query) < 2 or not tokens:
+            raise HTTPException(status_code=422, detail="Enter at least 2 characters of the guest's name")
+        for token in tokens:
+            # Escape SQL wildcard characters so user input stays literal.
+            statement = statement.where(or_(func.lower(Person.fname).startswith(token, autoescape=True),
+                                            func.lower(Person.lname).startswith(token, autoescape=True)))
+    guests = db.scalars(statement.order_by(func.lower(Person.fname), func.lower(Person.lname), Guest.person_id).limit(11)).all()
+    return {"guests": [contact_response(guest) for guest in guests[:10]], "has_more": len(guests) > 10}
+
+
 def contact_response(guest):
     # No email, birthday or notes are exposed by registration lookup.
     return dict(person_id=guest.person_id, fname=guest.person.fname,
@@ -173,7 +199,11 @@ def resolve_guest(db, data):
         return guest
     if db.scalar(select(Person.person_id).where(Person.phone == contact.phone)) is not None:
         raise HTTPException(status_code=409, detail="This phone belongs to an existing person without a guest profile. Ask an ADMIN to resolve the record.")
-    guest = Guest(person=Person(**contact.model_dump()))
+    if contact.email is not None and db.scalar(select(Person.person_id).where(
+        func.lower(Person.email) == str(contact.email).lower())) is not None:
+        raise HTTPException(status_code=409, detail="A person with this email already exists. Search for their guest profile or ask an ADMIN to resolve the record.")
+    guest = Guest(person=Person(**contact.model_dump(include={"fname", "lname", "phone", "email"})),
+                  birthday=contact.birthday, notes=contact.notes)
     db.add(guest)
     db.flush()
     return guest

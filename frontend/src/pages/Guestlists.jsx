@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Users, UserCheck, Clock, TrendingUp, Plus, Pencil, Trash2 } from 'lucide-react'
 import PageHeader from "../components/PageHeader";
 import StatCard from "../components/StatCard";
 import ActionButton from "../components/ActionButton";
 import LoadingState from "../components/LoadingState";
-import { loadGuestlists, lookupRegistrationGuest, createRegistration, updateRegistration, deleteRegistration } from "../api/guestlists";
+import { loadGuestlists, searchRegistrationGuests, createRegistration, updateRegistration, deleteRegistration } from "../api/guestlists";
 import { guestlistTotals } from "../config/guestlists";
 import GuestlistFormModal from "../components/GuestlistFormModal";
 import SearchBar from "../components/SearchBar";
@@ -22,6 +22,8 @@ function Guestlists() {
     const isManager = user?.roles?.includes(ROLES.MANAGER)
 
     const isPromoter = !isManager && user?.roles?.includes(ROLES.PROMOTER)
+
+    const searchGuests = useCallback(query => searchRegistrationGuests(request, query), [request])
 
     const [guestlists, setGuestLists] = useState([])
     const [events, setEvents] = useState([])
@@ -146,16 +148,7 @@ function Guestlists() {
 
     async function handleCreateGuestlist(formData) {
         if (!canManageEntry(formData)) return
-        const existing = await lookupRegistrationGuest(request, formData.phone)
-        let reuseExisting = false
-        if (existing) {
-            const name = `${existing.fname || ""} ${existing.lname || ""}`.trim()
-            if (name.toLowerCase() !== formData.guest_name.toLowerCase()) {
-                reuseExisting = window.confirm(`This phone number belongs to ${name || "an existing guest"}. Use their existing guest profile without editing it?`)
-                if (!reuseExisting) return
-            }
-        }
-        const saved = await createRegistration(request, formData, reuseExisting)
+        const saved = await createRegistration(request, formData)
         setGuestLists(previous => [...previous, saved])
         setIsCreateOpen(false)
         setSearch("")
@@ -364,6 +357,7 @@ function Guestlists() {
                     isOpen = {isCreateOpen}
                     onClose = {() => setIsCreateOpen(false)}
                     onSubmit = {handleCreateGuestlist}
+                    searchGuests = {searchGuests}
                     assignedPromoterID = {isPromoter ? user.promoterID : null}
                     events = {events}
                     promoters = {promoters}

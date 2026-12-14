@@ -233,21 +233,21 @@ class EventUpdate(EventWrite):
 
 # Guestlist Status is independent of EVENT status.
 # PROVISIONAL: 0 Cancelled, 1 Registered. Confirm with the group before revising.
-class RegistrationGuest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    fname: str = Field(min_length=1, max_length=50)
-    lname: str = Field(min_length=1, max_length=50)
-    phone: str
+class RegistrationGuest(GuestInput):
+    # Same required contact and optional profile fields as Blackbook creation.
+    pass
 
-    @field_validator("fname", "lname", mode="before")
-    @classmethod
-    def trim_name(cls, value):
-        return GuestInput.trim_text(value)
 
-    @field_validator("phone")
-    @classmethod
-    def normalize_phone(cls, value):
-        return GuestInput.normalize_phone(value)
+class RegistrationContactResponse(BaseModel):
+    person_id: int
+    fname: str | None
+    lname: str | None
+    phone: str | None
+
+
+class RegistrationSearchResponse(BaseModel):
+    guests: list[RegistrationContactResponse]
+    has_more: bool
 
 
 class RegistrationPhone(BaseModel):

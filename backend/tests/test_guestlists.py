@@ -147,7 +147,7 @@ def test_promoter_cannot_forge_credit_or_edit_guest_details(registration_setup):
     body['promoter_id'] = ids['promoter1']
     assert client.put(f"/guestlist/{saved['entry_id']}", headers=headers['promoter1'], json={**body, 'person_id': 999}).status_code == 422
     assert client.put(f"/guestlist/{saved['entry_id']}", headers=headers['promoter1'], json={**body, 'fname':'Changed'}).status_code == 422
-    assert client.post(path, headers=headers['promoter1'], json={**data, 'guest': {**data['guest'], 'notes':'Injected'}}).status_code == 422
+    assert client.post(path, headers=headers['promoter1'], json={**data, 'guest': {**data['guest'], 'booker_id':999}}).status_code == 422
 
 
 def test_check_in_blocks_deletion_but_cancellation_preserves_actual_arrival(registration_setup):
@@ -270,6 +270,7 @@ def test_failed_commit_rolls_back_every_related_record(registration_setup, monke
         raise SQLAlchemyError('simulated commit failure')
     monkeypatch.setattr(db,'commit',fail_commit)
     if operation == 'create':
+        data = {**data, 'guest': {**data['guest'], 'email': 'rollback@example.com', 'birthday': '2000-01-01', 'notes': 'Must roll back'}}
         response = client.post(f'/events/{events[0].Event_id}/guestlist', headers=headers['manager'], json=data)
     elif operation == 'update':
         response = client.put(f"/guestlist/{saved['entry_id']}", headers=headers['manager'], json=dict(event_id=saved['event_id'],promoter_id=saved['promoter_id'],status=0))
@@ -285,6 +286,92 @@ def test_failed_commit_rolls_back_every_related_record(registration_setup, monke
 
 def test_guestlist_routes_require_authentication(registration_setup):
     client, _, _, _, events, data, _, _ = registration_setup
-    for path in ('/guestlist/','/guestlist/promoters','/guestlist/1','/guestlist/1/conversion', f'/events/{events[0].Event_id}/guestlist', '/promoters/1/guestlist'):
+    for path in ('/guestlist/guest-search?q=Sarah','/guestlist/','/guestlist/promoters','/guestlist/1','/guestlist/1/conversion', f'/events/{events[0].Event_id}/guestlist', '/promoters/1/guestlist'):
         assert client.get(path).status_code in (401,403)
     assert client.post('/guestlist/guest-lookup',json={'phone':'4035550101'}).status_code in (401,403)
+
+
+@pytest.mark.parametrize('role', ['manager', 'promoter1'])
+def test_registration_search_names_phone_and_minimal_contacts(registration_setup, role):
+    client, db, headers, _, _, _, guest_data, _ = registration_setup
+    original = client.post('/guests/', headers=headers['manager'], json={**guest_data,
+        'fname': 'Jordan', 'lname': 'Lee', 'phone': '4035550101', 'notes': 'Private notes'}).json()
+    other = Guest(person=Person(fname='Jordan', lname='Lee', phone='4035550102'))
+    db.add(other); db.commit()
+    for query in ['jo', 'LEE', 'Jordan Le', '403555', '0101', '+1 (403) 555-0101']:
+        response = client.get('/guestlist/guest-search', headers=headers[role], params={'q': query})
+        assert response.status_code == 200, response.text
+        rows = response.json()['guests']
+        assert rows
+        assert all(set(row) == {'person_id', 'fname', 'lname', 'phone'} for row in rows)
+        assert rows[0]['person_id'] == original['person']['person_id']
+    exact = client.get('/guestlist/guest-search', headers=headers[role], params={'q': '4035550101'}).json()
+    assert len(exact['guests']) == 1 and exact['has_more'] is False
+    assert client.get('/guestlist/guest-search', headers=headers[role], params={'q': 'Nobody'}).json() == {'guests': [], 'has_more': False}
+    assert client.get('/guestlist/guest-search?q=Jordan', headers=headers['door']).status_code == 403
+    assert client.get('/guests/', headers=headers['promoter1']).status_code == 403
+
+
+def test_registration_search_is_bounded_stable_and_treats_wildcards_literally(registration_setup):
+    client, db, headers, _, _, _, _, _ = registration_setup
+    guests = [Guest(person=Person(fname='Alex', lname='Smith', phone=f'40355502{i:02d}')) for i in range(15)]
+    db.add_all(guests)
+    literal = Guest(person=Person(fname='A_%', lname='Literal', phone='4035550999'))
+    db.add(literal); db.commit()
+    result = client.get('/guestlist/guest-search?q=Al', headers=headers['promoter1']).json()
+    assert len(result['guests']) == 10 and result['has_more'] is True
+    assert [row['person_id'] for row in result['guests']] == [guest.person_id for guest in guests[:10]]
+    escaped = client.get('/guestlist/guest-search', headers=headers['promoter1'], params={'q': 'A_%'}).json()
+    assert [row['person_id'] for row in escaped['guests']] == [literal.person_id]
+
+
+@pytest.mark.parametrize('query', ['', 'a', '  ', ' a ', '123', '123456789012', 'x' * 121])
+def test_registration_search_requires_a_bounded_meaningful_query(registration_setup, query):
+    client, _, headers, _, _, _, _, _ = registration_setup
+    assert client.get('/guestlist/guest-search', headers=headers['manager'], params={'q':query}).status_code == 422
+
+
+@pytest.mark.parametrize('role', ['manager', 'promoter1'])
+def test_inline_registration_saves_optional_fields_without_exposing_them(registration_setup, role):
+    client, db, headers, _, _, data, _, _ = registration_setup
+    saved = create_entry(registration_setup, role, {**data, 'guest': {**data['guest'],
+        'email': ' SARAH@example.com ', 'birthday': '2000-01-01', 'notes': ' New guest note '}})
+    db.expire_all()
+    guest = db.get(Guest, saved['person_id'])
+    assert guest.person.email == 'sarah@example.com'
+    assert guest.birthday == date(2000, 1, 1) and guest.notes == 'New guest note'
+    assert not {'email', 'birthday', 'notes'} & saved.keys()
+    result = client.get('/guestlist/guest-search?q=Sarah', headers=headers[role]).json()
+    assert set(result['guests'][0]) == {'person_id', 'fname', 'lname', 'phone'}
+
+
+@pytest.mark.parametrize('field,value', [('email','invalid'), ('birthday','2999-01-01'), ('notes','x' * 501)])
+def test_inline_registration_rejects_invalid_optional_profile_fields(registration_setup, field, value):
+    client, db, headers, _, events, data, _, _ = registration_setup
+    response = client.post(f'/events/{events[0].Event_id}/guestlist', headers=headers['promoter1'],
+        json={**data, 'guest': {**data['guest'], field:value}})
+    assert response.status_code == 422
+    assert db.scalar(select(func.count()).select_from(Guest)) == 0
+
+
+def test_inline_registration_duplicate_email_does_not_create_partial_records(registration_setup):
+    client, db, headers, _, events, data, guest_data, _ = registration_setup
+    original = client.post('/guests/', headers=headers['manager'], json=guest_data).json()
+    # Different phone means a different identity: never merge just because email matches.
+    data = {**data, 'guest': {**data['guest'], 'phone':'4035550199', 'email': guest_data['email'].upper()}}
+    response = client.post(f'/events/{events[0].Event_id}/guestlist', headers=headers['promoter1'], json=data)
+    assert response.status_code == 409
+    assert db.scalar(select(func.count()).select_from(Guest)) == 1
+    assert db.scalar(select(func.count()).select_from(Guestlist)) == 0
+    assert db.get(Guest, original['person']['person_id']).notes == guest_data['notes']
+
+
+def test_selected_guest_identity_reuses_without_overwriting_profile(registration_setup):
+    client, db, headers, ids, _, _, guest_data, _ = registration_setup
+    original = client.post('/guests/', headers=headers['manager'], json=guest_data).json()
+    saved = create_entry(registration_setup, 'promoter1', {'person_id':original['person']['person_id'], 'promoter_id': ids['promoter1']})
+    assert saved['person_id'] == original['person']['person_id']
+    assert db.scalar(select(func.count()).select_from(Guest)) == 1
+    db.expire_all()
+    guest = db.get(Guest, saved['person_id'])
+    assert guest.notes == guest_data['notes'] and guest.person.email == guest_data['email']

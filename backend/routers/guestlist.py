@@ -1,16 +1,16 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from database import get_db
 from models import Promoter, Guestlist, Attendance, Conversion, Event, Venue
-from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest, RegistrationPhone, AttendanceResponse, CheckInEventResponse
+from schemas import GuestlistResponse, GuestlistUpdate, ConversionResponse, CheckInRequest, RegistrationPhone, AttendanceResponse, CheckInEventResponse, RegistrationSearchResponse
 from routers.auth import get_current_user, require_manager_or_door_staff
 from guestlist_service import (REGISTERED, require_registration_user, find_entry, list_entries,
     entry_response, has_arrived, select_promoter, validate_event, check_duplicate,
-    registration_transaction, find_guest_by_phone, contact_response)
+    registration_transaction, find_guest_by_phone, contact_response, search_registration_guests)
 
 router = APIRouter(prefix="/guestlist", tags=["Guestlist"])
 
@@ -46,6 +46,13 @@ def lookup_guest(data: RegistrationPhone, db: Session = Depends(get_db), user: d
     require_registration_user(user)
     guest = find_guest_by_phone(db, data.phone)
     return {"guest": contact_response(guest) if guest is not None else None}
+
+
+@router.get("/guest-search", response_model=RegistrationSearchResponse)
+def search_guests(q: str = Query(min_length=2, max_length=120), db: Session = Depends(get_db),
+                  user: dict = Depends(get_current_user)):
+    require_registration_user(user)
+    return search_registration_guests(db, q)
 
 
 @router.get("/{entry_id}", response_model=GuestlistResponse)

@@ -18,7 +18,6 @@ CREATE TABLE GUEST(
 CREATE TABLE PROMOTER(
     Person_id INT, 
     Alias varchar(50),
-    -- Corrected CREATE TABLE syntax only; existing Promoter_id columns need no ALTER.
     Promoter_id INT AUTO_INCREMENT,
     FOREIGN KEY (Person_id) REFERENCES PERSON(Person_id),
     PRIMARY KEY(Promoter_id)
@@ -57,16 +56,11 @@ CREATE TABLE `EVENT`(
     Event_id INT AUTO_INCREMENT PRIMARY KEY,
     Event_name varchar(50),
     Event_date DATE,
-    -- Genre codes: 1 Rap, 2 EDM, 3 House, 4 R&B.
     Event_type INT,
     Staff_id INT,
     Venue_id INT,
-    -- NEW columns. NULL preserves unknown values in events that already exist in the database.
-    -- API requires these values when creating or updating an event.
     Start_time TIME NULL,
-    -- 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. No automatic transitions.
     Status INT NULL,
-    -- No event Capacity column: capacity belongs to VENUE.Capacity only.
     FOREIGN KEY (Staff_id) REFERENCES `ADMIN`(Staff_id),
     FOREIGN KEY (Venue_id) REFERENCES VENUE(Venue_id)
 );
@@ -100,8 +94,6 @@ CREATE TABLE VENUE_TABLE(
 CREATE TABLE GUESTLIST(
     Entry_id INT AUTO_INCREMENT PRIMARY KEY, 
     Date_added DATE, 
-    -- guestlist codes: 0 Cancelled, 1 Registered.
-    -- These are independent of EVENT status. Existing values are not rewritten.
     `Status` INT, 
     Promoter_id INT, 
     Person_id INT, 

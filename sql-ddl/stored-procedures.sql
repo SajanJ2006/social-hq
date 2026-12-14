@@ -1,10 +1,3 @@
--- LEGACY PROCEDURES: retained as historical SQL, not used by the current API.
--- SACHIT (2026-12-13): promoter/overview API reads now use analytics_service.py
--- and the canonical attendance projection shared with Check-in. These older
--- procedures do NOT implement the approved cancellation/unknown-party-size rules.
--- Do not use their results for the connected UI or reinstall them as an upgrade.
--- No stored-procedure installation or schema migration is needed for this slice.
-
 DELIMITER //
 
 CREATE PROCEDURE GetOverviewAnalytics()

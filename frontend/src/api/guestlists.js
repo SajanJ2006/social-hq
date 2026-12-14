@@ -33,6 +33,16 @@ export async function lookupRegistrationGuest(request, phone) {
   return data.guest;
 }
 
+export async function searchRegistrationGuests(request, query) {
+  const data = await request(`/guestlist/guest-search?q=${encodeURIComponent(query.trim())}`);
+  if (!data || !Array.isArray(data.guests) || data.guests.length > 10 || typeof data.has_more !== 'boolean' ||
+      !data.guests.every(guest => Number.isInteger(guest?.person_id) &&
+        ['fname', 'lname', 'phone'].every(key => guest[key] === null || typeof guest[key] === 'string'))) {
+    throw new ApiError('The server returned invalid guest search results.');
+  }
+  return data;
+}
+
 function statusCode(value) {
   const code = GUESTLIST_STATUS_CODES[value];
   if (!Number.isInteger(code)) throw new ApiError('Select Registered or Cancelled before saving.');
@@ -41,7 +51,10 @@ function statusCode(value) {
 
 export async function createRegistration(request, data, reuseExistingGuest = false) {
   return toGuestlistEntry(await request(`/events/${data.event_id}/guestlist`, { method: 'POST', body: {
-    guest: { fname: data.fname, lname: data.lname, phone: data.phone },
+    ...(data.person_id ? { person_id: data.person_id } : { guest: {
+      fname: data.fname, lname: data.lname, phone: data.phone,
+      email: data.email?.trim() || null, birthday: data.birthday || null, notes: data.notes?.trim() || null,
+    } }),
     promoter_id: data.promoter_id, status: statusCode(data.status), reuse_existing_guest: reuseExistingGuest,
   } }));
 }

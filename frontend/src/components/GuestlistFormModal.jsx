@@ -2,22 +2,28 @@ import { useRef, useState } from "react";
 import Modal from "./Modal";
 import FormField from "./FormField";
 import ActionButton from "./ActionButton";
+import GuestSearchPicker from "./GuestSearchPicker";
 
 const initialForm = {
     fname: "",
     lname: "",
     phone: "",
+    email: "",
+    birthday: "",
+    notes: "",
     event_id: "",
     promoter_id: "",
     status: "registered"
 }
 
-function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedPromoterID = null, events = [], promoters = [] }) {
+function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedPromoterID = null, events = [], promoters = [], searchGuests }) {
 
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState("")
     const inFlight = useRef(false)
 
+    const [selectedGuest, setSelectedGuest] = useState(null)
+    const [creatingGuest, setCreatingGuest] = useState(false)
     const isEditing = entry != null
 
     const isPromoterLocked = assignedPromoterID !== null
@@ -53,21 +59,25 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
         event.preventDefault()
         if (inFlight.current) return
 
-        const fname = form.fname.trim()
-        const lname = form.lname.trim()
+        if (!isEditing && !creatingGuest && !selectedGuest) {
+            setError("Search for and select a guest, or create a new guest.")
+            return
+        }
+        const fname = selectedGuest ? selectedGuest.fname || "" : form.fname.trim()
+        const lname = selectedGuest ? selectedGuest.lname || "" : form.lname.trim()
 
-        let phone = form.phone.replace(/\D/g, "")
+        let phone = (selectedGuest ? selectedGuest.phone || "" : form.phone).replace(/\D/g, "")
 
         if (phone.length === 11 && phone.startsWith("1")) {
             phone = phone.slice(1)
         }
 
-        if (!fname || !lname) {
+        if (!selectedGuest && (!fname || !lname)) {
             setError("Please enter the guest's full name.")
             return
         }
 
-        if (phone.length !== 10) {
+        if (!selectedGuest && phone.length !== 10) {
             setError("Please enter a valid 10-digit phone number.")
             return
         }
@@ -90,6 +100,10 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
         setError("")
         try {
             await onSubmit({
+                ...(selectedGuest && { person_id: selectedGuest.person_id }),
+                email: form.email,
+                birthday: form.birthday,
+                notes: form.notes,
                 fname: fname,
                 lname: lname,
                 phone: phone,
@@ -123,6 +137,35 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
                 aria-busy={saving}
             >
 
+                {!isEditing && !selectedGuest && !creatingGuest && (
+                    <GuestSearchPicker
+                        searchGuests={searchGuests}
+                        disabled={saving}
+                        onSelect={guest => { setSelectedGuest(guest); setError("") }}
+                        onCreate={phone => {
+                            setCreatingGuest(true)
+                            setForm(previous => ({ ...previous, phone: phone || previous.phone }))
+                            setError("")
+                        }}
+                    />
+                )}
+
+                {!isEditing && selectedGuest && (
+                    <div className="guest-picker-selection">
+                        <div><strong>{[selectedGuest.fname, selectedGuest.lname].filter(Boolean).join(" ") || `Guest #${selectedGuest.person_id}`}</strong>
+                        <p className="form-hint">{selectedGuest.phone || "No phone recorded"}</p></div>
+                        <ActionButton variant="secondary" disabled={saving} onClick={() => { setSelectedGuest(null); setError("") }}>Change guest</ActionButton>
+                    </div>
+                )}
+
+                {creatingGuest && (
+                    <div className="guest-picker-selection">
+                        <strong>New guest</strong>
+                        <ActionButton variant="secondary" disabled={saving} onClick={() => { setCreatingGuest(false); setError("") }}>Back to search</ActionButton>
+                    </div>
+                )}
+
+                {(isEditing || creatingGuest) && <>
                 <div className="form-grid">
 
                     <FormField
@@ -161,6 +204,18 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
                     disabled={isEditing || saving}
                     required
                 />
+
+                {creatingGuest && <>
+                    <div className="form-grid">
+                        <FormField label="Email Address" name="email" type="email" maxLength={100}
+                            value={form.email} onChange={handleChange} placeholder="guest@example.com" disabled={saving} />
+                        <FormField label="Birthday" name="birthday" type="date" max={new Date().toLocaleDateString("en-CA")}
+                            value={form.birthday} onChange={handleChange} disabled={saving} />
+                    </div>
+                    <FormField label="Guest Notes" name="notes" type="textarea" maxLength={500}
+                        value={form.notes} onChange={handleChange} placeholder="Preferences, VIP information or additional details..." disabled={saving} />
+                </>}
+                </>}
 
                 <FormField
                     label="Event"
@@ -221,8 +276,8 @@ function GuestlistFormModal({ isOpen, onClose, onSubmit, entry = null, assignedP
                         Cancel
                     </ActionButton>
 
-                    <ActionButton type="submit" loading={saving}>
-                        {isEditing ? "Save Changes" : "Add Guest"}
+                    <ActionButton type="submit" loading={saving} disabled={!isEditing && !selectedGuest && !creatingGuest}>
+                        {isEditing ? "Save Changes" : creatingGuest ? "Create and add to guestlist" : "Add Guest"}
                     </ActionButton>
 
                 </div>
