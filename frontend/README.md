@@ -17,7 +17,7 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## API sign-in integration
 
-Sign-in now calls `POST /auth/login`; demoUsers.js is no longer used for authentication. Sajan's layout and dashboard remain unchanged. Dashboard values are still demo data, not live database analytics.
+Sign-in now calls `POST /auth/login`; demoUsers.js is no longer used for authentication. Sajan's layout and dashboard remain unchanged. The promoter performance card is now connected; other dashboard values remain demo data.
 
 From this folder:
 
@@ -43,7 +43,7 @@ Events now loads /events/ and /venues/ using the signed-in request helper. Creat
 
 Status values: 0 Canceled, 1 Scheduled, 2 Active, 3 Completed. Event_type labels are provisional: 1 Rap, 2 EDM, 3 House, 4 R&B. Legacy null status/time values display as not set; edits require explicit valid values. No missing values are invented. The required database migration is documented in backend/README.md and must be reviewed/applied by Sachit before using this code with his database.
 
-The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Deletion is disabled because no delete behavior has been approved/implemented. Registered/Arrivals columns display a dash until those data connections are implemented. The separate Dashboard remains demo-backed.
+The screen no longer uses mockEvents or pretends a failed save succeeded. API failures retain the open form and its inputs. Deletion is disabled because no delete behavior has been approved/implemented. Registered/Arrivals columns display a dash until those data connections are implemented. The dashboard promoter card is connected; its other widgets remain demo-backed.
 
 
 ## Guestlists (approved 2026-12-13)
@@ -70,7 +70,8 @@ statistics refresh on loading and successful writes, without live polling.
 
 Backend routes and Sachit's duplicate-prevention migration are documented in
 backend/README.md. The new migration adds no columns and rewrites no statuses.
-The Promoters page and Dashboard still use their existing demo data.
+Promoter performance and the dashboard promoter card are documented below.
+Remaining dashboard widgets still use demo data.
 Check-in integration is documented below. Blackbook's attendance/history connection also remains pending. Creating a guest
 through registration makes it visible when Blackbook next loads from the API.
 
@@ -96,5 +97,33 @@ fails is explicitly reported as saved. Reloading the browser still requires sign
 again, after which saved arrivals reload. Event switching reloads its guestlist; there is
 no cross-session live polling. No active events produces an empty-state message.
 
-No new migration is introduced here; verify the previous migrations with Sachit. Promoters,
-Dashboard analytics and Blackbook attendance/history connections remain unfinished.
+No new migration is introduced here; verify the previous migrations with Sachit. Promoter performance is documented below. Remaining dashboard widgets and Blackbook
+attendance/history connections remain unfinished.
+
+
+## Promoter performance and rankings (approved 2026-12-13)
+
+The manager Promoters page now loads /analytics/promoters and lazily loads profile/event
+history from /analytics/promoters/{promoter_id}. Sajan's layout, leaderboard, sorting,
+search, cards and profile table are retained. Counts come from the backend, including
+zero-booking promoters; client code no longer calculates them from mock guestlists.
+Unknown admitted totals display a dash/unavailable, and API failures show errors/retry
+instead of empty history or invented zeros. Promoter Add/Edit/Delete controls remain
+disabled until the separate management contracts are implemented.
+
+The dashboard Top Promoters card uses /analytics/promoters for managers. Promoters instead
+request /analytics/promoters/me and see Your Performance, their own totals and a link to
+their guestlist. They receive no team ranks or peer records. Cached rows are gated to the
+current account scope and pending old requests are discarded. Personal results are not
+labelled as global rank one. The remaining overview totals, event information and charts
+still show demo data and are labelled as such.
+
+Registrations include status 1 OR already-arrived bookings, preserving credit after
+cancellation. Arrivals count registrations; attendance sums actual party sizes. Rankings
+use arrivals, conversion, bookings, then stable promoter ID. Event histories use exact
+Event_id/Event_name/Event_date data names and do not fabricate missing dates or party
+sizes. These are all-time totals with no automatic cross-session polling.
+
+No new migration or stored-procedure installation is needed. Refer to backend/README.md
+for the current API contract and the legacy-procedure warning. Sachit's live database,
+previous migrations and configuration still require verification.

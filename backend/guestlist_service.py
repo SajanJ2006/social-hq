@@ -62,8 +62,8 @@ def has_arrived(db, entry):
         Conversion.entry_id == entry.entry_id).limit(1).with_for_update()) is not None
 
 
-def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
-    promoter_person = aliased(Person)
+def attendance_projection():
+    """Canonical one-row attendance projection shared by operational and analytics reads."""
     arrival = aliased(Attendance)
     # Prefer explicitly linked attendance; support legacy direct attendance too.
     # First recorded attendance wins deterministically if legacy data has duplicates.
@@ -77,15 +77,21 @@ def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
         Attendance.person_id == Guestlist.person_id, Attendance.event_id == Guestlist.event_id
     ).exists()
     conversion_exists = select(Conversion.entry_id).where(Conversion.entry_id == Guestlist.entry_id).exists()
+    return arrival, func.coalesce(linked_arrival_id, direct_arrival_id), (attendance_exists | conversion_exists)
+
+
+def list_entries(db, user, event_id=None, entry_id=None, promoter_id=None):
+    promoter_person = aliased(Person)
+    arrival, arrival_id, arrived = attendance_projection()
     statement = select(Guestlist, Person.fname, Person.lname, Person.phone, Event.Event_name,
         Promoter.alias, promoter_person.fname, promoter_person.lname,
-        (attendance_exists | conversion_exists).label("arrived"),
+        arrived.label("arrived"),
         arrival.attendance_id, arrival.group_size, arrival.check_in_time
     ).outerjoin(Person, Guestlist.person_id == Person.person_id).outerjoin(
         Event, Guestlist.event_id == Event.Event_id).outerjoin(
         Promoter, Guestlist.promoter_id == Promoter.promoter_id).outerjoin(
         promoter_person, Promoter.person_id == promoter_person.person_id).outerjoin(
-        arrival, arrival.attendance_id == func.coalesce(linked_arrival_id, direct_arrival_id))
+        arrival, arrival.attendance_id == arrival_id)
     statement = scope_entries(statement, user)
     if event_id is not None:
         statement = statement.where(Guestlist.event_id == event_id)

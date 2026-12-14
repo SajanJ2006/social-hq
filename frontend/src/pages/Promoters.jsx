@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Plus, Users, ClipboardList, UserCheck, TrendingUp, ArrowUpRight } from "lucide-react";
 
-import { useData } from "../context/DataContext";
+import { loadPromoters, loadPromoterProfile } from "../api/promoterPerformance";
+import LoadingState from "../components/LoadingState";
 import { useAuth } from "../context/AuthContext";
 import { ROLES } from "../config/permissions";
 
@@ -12,47 +13,64 @@ import ActionButton from "../components/ActionButton";
 import SearchBar from "../components/SearchBar";
 import FilterBar from "../components/FilterBar";
 import DataTable from "../components/DataTable";
-import ConfirmDialog from "../components/ConfirmDialog";
 
 import PromoterLeaderboard from "../components/PromoterLeaderboard";
-import PromoterFormModal from "../components/PromoterFormModal";
 import PromoterProfileModal from "../components/PromoterProfileModal";
 
 import { getPromoterStats, getPromoterRankings } from "../utils/promoterAnalytics";
 
 function Promoters() {
 
-    const { user } = useAuth()
+    const { user, request } = useAuth()
 
-    const {promoters, setPromoters, guestlists, setGuestLists, events} = useData()
+    const [promoters, setPromoters] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState("")
+    const [reload, setReload] = useState(0)
+    const [profile, setProfile] = useState(null)
+    const [profileLoading, setProfileLoading] = useState(false)
+    const [profileError, setProfileError] = useState("")
+    const [profileReload, setProfileReload] = useState(0)
 
-    const canManagePromoters = user?.role === ROLES.MANAGER
+    useEffect(() => {
+        let active = true
+        loadPromoters(request).then(saved => {
+            if (active) { setPromoters(saved); setLoadError("") }
+        }).catch(error => {
+            if (active) { setPromoters([]); setLoadError(error.message) }
+        }).finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
+    }, [request, reload])
+
+    const canManagePromoters = user?.roles?.includes(ROLES.MANAGER)
 
     const [search, setSearch] = useState("")
 
     const [filters, setFilters] = useState({sort: ""})
 
-    const [isCreateOpen, setIsCreateOpen] = useState(false)
-
     const [selectedPromoterID, setSelectedPromoterID] = useState(null)
 
-    const [editingPromoter, setEditingPromoter] = useState(null)
+    useEffect(() => {
+        if (selectedPromoterID === null) return
+        let active = true
+        loadPromoterProfile(request, selectedPromoterID).then(saved => {
+            if (active) {
+                setProfile(saved); setProfileError("")
+                setPromoters(previous => previous.map(promoter => promoter.promoter_id === saved.promoter_id ? saved : promoter))
+            }
+        }).catch(error => { if (active) setProfileError(error.message) })
+          .finally(() => { if (active) setProfileLoading(false) })
+        return () => { active = false }
+    }, [request, selectedPromoterID, profileReload])
 
-    const [deletingPromoter, setDeletingPromoter] = useState(null)
-
-    const selectedPromoter = promoters.find(promoter => promoter.promoter_id === selectedPromoterID)
-
-    const promoterStats = promoters.map(promoter => ({...promoter, stats: getPromoterStats(promoter, guestlists)}))
-
-    const totalPromoters = promoters.length
-
-    const totalRegistrations = promoterStats.reduce((total, promoter) => total + promoter.stats.registrations, 0)
-
-    const totalArrivals = promoterStats.reduce((total, promoter) => total + promoter.stats.arrivals,0)
-
-    const totalAttendance = promoterStats.reduce((total, promoter) => total + promoter.stats.attendance,0)
-
-    const conversionRate = totalRegistrations > 0 ? ((totalArrivals / totalRegistrations) * 100).toFixed(1) : "0.0"
+    const selectedPromoter = profile?.promoter_id === selectedPromoterID ? profile : promoters.find(promoter => promoter.promoter_id === selectedPromoterID)
+    const unavailable = loading || Boolean(loadError)
+    const promoterStats = promoters.map(promoter => ({ ...promoter, stats: getPromoterStats(promoter) }))
+    const totalPromoters = unavailable ? "—" : promoters.length
+    const totalRegistrations = unavailable ? "—" : promoterStats.reduce((total, promoter) => total + promoter.stats.registrations, 0)
+    const totalArrivals = unavailable ? "—" : promoterStats.reduce((total, promoter) => total + promoter.stats.arrivals, 0)
+    const totalAttendance = promoterStats.some(promoter => promoter.stats.attendance === null) ? null : promoterStats.reduce((total, promoter) => total + promoter.stats.attendance, 0)
+    const conversionRate = unavailable ? "—" : totalRegistrations > 0 ? `${(totalArrivals / totalRegistrations * 100).toFixed(1)}%` : "0.0%"
 
     const promoterFilters = [
         {
@@ -69,10 +87,7 @@ function Promoters() {
         }
     ]
 
-    const filteredPromoters = getPromoterRankings(
-        promoters,
-        guestlists
-    ).filter(promoter => {
+    const filteredPromoters = getPromoterRankings(promoters).filter(promoter => {
 
         const query = search.trim().toLowerCase()
 
@@ -99,7 +114,7 @@ function Promoters() {
     } else if (filters.sort === "attendance") {
 
         filteredPromoters.sort(
-            (a, b) => b.stats.attendance - a.stats.attendance
+            (a, b) => (b.stats.attendance ?? -1) - (a.stats.attendance ?? -1)
         )
 
     } else if (filters.sort === "name") {
@@ -124,140 +139,11 @@ function Promoters() {
         })
     }
 
-    function hasDuplicateContact(formData, excludedID = null) {
-
-        return promoters.some(promoter =>
-            promoter.promoter_id !== excludedID &&
-            (
-                (
-                    formData.email &&
-                    promoter.email?.toLowerCase() === formData.email
-                ) ||
-                (
-                    formData.phone &&
-                    promoter.phone === formData.phone
-                )
-            )
-        )
-    }
-
-    function handleCreatePromoter(formData) {
-
-        if (!canManagePromoters) return
-
-        if (hasDuplicateContact(formData)) {
-
-            alert("A promoter with this email or phone number already exists.")
-
-            return
-        }
-
-        const newID = Math.max(
-            0,
-            ...promoters.map(promoter => promoter.promoter_id)
-        ) + 1
-
-        const newPromoter = {
-            ...formData,
-            promoter_id: newID
-        }
-
-        setPromoters(previous => [
-            ...previous,
-            newPromoter
-        ])
-
-        setIsCreateOpen(false)
-
-        setSearch("")
-
-        handleResetFilters()
-    }
-
-    function handleEditPromoter(promoter) {
-
-        if (!canManagePromoters) return
-
-        setSelectedPromoterID(null)
-
-        setEditingPromoter(promoter)
-    }
-
-    function handleUpdatePromoter(formData) {
-
-        if (!canManagePromoters || !editingPromoter) return
-
-        const promoterID = editingPromoter.promoter_id
-
-        if (hasDuplicateContact(formData, promoterID)) {
-
-            alert("This email or phone number belongs to another promoter.")
-
-            return
-        }
-
-        setPromoters(previous =>
-            previous.map(promoter =>
-                promoter.promoter_id === promoterID
-                    ? {
-                        ...promoter,
-                        ...formData
-                    }
-                    : promoter
-            )
-        )
-
-        setGuestLists(previous =>
-            previous.map(entry =>
-                entry.promoter_id === promoterID
-                    ? {
-                        ...entry,
-                        promoter_name: formData.name
-                    }
-                    : entry
-            )
-        )
-
-        setEditingPromoter(null)
-
-        setSelectedPromoterID(promoterID)
-    }
-
-    function handleRequestDelete(promoter) {
-
-        if (!canManagePromoters) return
-
-        setSelectedPromoterID(null)
-
-        setDeletingPromoter(promoter)
-    }
-
-    function handleDeletePromoter() {
-
-        if (!canManagePromoters || !deletingPromoter) return
-
-        const hasHistory = guestlists.some(
-            entry =>
-                entry.promoter_id === deletingPromoter.promoter_id
-        )
-
-        if (hasHistory) {
-
-            alert("This promoter cannot be deleted because they have registration history.")
-
-            setDeletingPromoter(null)
-
-            return
-        }
-
-        setPromoters(previous =>
-            previous.filter(
-                promoter =>
-                    promoter.promoter_id !== deletingPromoter.promoter_id
-            )
-        )
-
-        setDeletingPromoter(null)
+    function handleSelectPromoter(promoter) {
+        setProfile(null)
+        setProfileError("")
+        setProfileLoading(true)
+        setSelectedPromoterID(promoter.promoter_id)
     }
 
     const columns = [
@@ -289,7 +175,7 @@ function Promoters() {
         {
             key: "attendance",
             label: "Attendance",
-            render: promoter => promoter.stats.attendance
+            render: promoter => promoter.stats.attendance ?? "—"
         },
         {
             key: "conversion",
@@ -326,9 +212,7 @@ function Promoters() {
                     className = "table-action-button"
                     title = "View promoter profile"
                     aria-label = {`View ${promoter.name}'s profile`}
-                    onClick = {
-                        () => setSelectedPromoterID(promoter.promoter_id)
-                    }
+                    onClick = {() => handleSelectPromoter(promoter)}
                 >
                     <ArrowUpRight size = {16} />
                 </button>
@@ -347,7 +231,7 @@ function Promoters() {
                 {canManagePromoters && (
                     <ActionButton
                         icon = {Plus}
-                        onClick = {() => setIsCreateOpen(true)}
+                        disabled = {true}
                     >
                         Add Promoter
                     </ActionButton>
@@ -376,14 +260,14 @@ function Promoters() {
                 <StatCard
                     title = "Arrivals"
                     value = {totalArrivals}
-                    description = {`${totalAttendance} people admitted`}
+                    description = {unavailable ? "Attendance unavailable" : totalAttendance === null ? "Admitted total unavailable" : `${totalAttendance} people admitted`}
                     icon = {UserCheck}
                     color = "#4ade80"
                 />
 
                 <StatCard
                     title = "Team Conversion"
-                    value = {`${conversionRate}%`}
+                    value = {conversionRate}
                     description = "Overall conversion rate"
                     icon = {TrendingUp}
                     color = "#ffd230"
@@ -391,11 +275,12 @@ function Promoters() {
 
             </div>
 
-            <PromoterLeaderboard
+            <p className="guest-delete-hint">Promoter creation, editing and deletion are not connected yet.</p>
+
+            {!unavailable && <PromoterLeaderboard
                 promoters = {promoters}
-                guestlists = {guestlists}
-                onSelectPromoter = {promoter => setSelectedPromoterID(promoter.promoter_id)}
-            />
+                onSelectPromoter = {handleSelectPromoter}
+            />}
             <div className = "management-panel">
 
                 <div className = "management-panel-header">
@@ -412,7 +297,7 @@ function Promoters() {
 
                     <span className = "management-record-count">
 
-                        {filteredPromoters.length} of {totalPromoters} promoters
+                        {unavailable ? "—" : `${filteredPromoters.length} of ${promoters.length} promoters`}
 
                     </span>
 
@@ -435,54 +320,29 @@ function Promoters() {
 
                 </div>
 
-                <DataTable
+                {loading ? <LoadingState title="Loading promoters…" /> : loadError ? (
+                    <div role="alert"><p>{loadError}</p><ActionButton onClick={() => { setLoading(true); setReload(value => value + 1) }}>Retry</ActionButton></div>
+                ) : <DataTable
                     columns = {columns}
                     rows = {filteredPromoters}
                     rowKey = "promoter_id"
                     emptyMessage = "No promoters found"
-                    emptyDescription = "Try changing your search or add a new promoter."
-                />
+                    emptyDescription = "Try changing your search or ask a manager to configure promoter records."
+                />}
 
             </div>
-
-            {isCreateOpen && (
-                <PromoterFormModal
-                    isOpen = {true}
-                    onClose = {() => setIsCreateOpen(false)}
-                    onSubmit = {handleCreatePromoter}
-                />
-            )}
 
             {selectedPromoter && (
                 <PromoterProfileModal
                     promoter = {selectedPromoter}
-                    guestlists = {guestlists}
-                    events = {events}
+                    history = {profile?.events ?? []}
+                    loading = {profileLoading}
+                    error = {profileError}
+                    onRetry = {() => { setProfileLoading(true); setProfileReload(value => value + 1) }}
                     onClose = {() => setSelectedPromoterID(null)}
-                    onEdit = {handleEditPromoter}
-                    onDelete = {handleRequestDelete}
                 />
             )}
 
-            {editingPromoter && (
-                <PromoterFormModal
-                    key = {editingPromoter.promoter_id}
-                    isOpen = {true}
-                    promoter = {editingPromoter}
-                    onClose = {() => setEditingPromoter(null)}
-                    onSubmit = {handleUpdatePromoter}
-                />
-            )}
-
-            <ConfirmDialog
-                isOpen = {deletingPromoter !== null}
-                onClose = {() => setDeletingPromoter(null)}
-                onConfirm = {handleDeletePromoter}
-                title = "Delete Promoter"
-                message = {`Are you sure you want to delete ${deletingPromoter?.name}? This action cannot be undone.`}
-                confirmLabel = "Delete Promoter"
-                variant = "danger"
-            />
 
         </div>
     )

@@ -13,6 +13,7 @@ function Dashboard () {
                 title = "Command Center"
                 description = {"Your nightlife operations, at a glance."}
             />
+            <p className="guest-delete-hint">Overview totals, event information and event charts still show demo data.</p>
             <NextEventCard
                 name = "Friday Night Social"
                 date = "Friday, December 11"

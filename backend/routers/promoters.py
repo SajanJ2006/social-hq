@@ -29,7 +29,7 @@ def get_promoter(promoter_id: int, db : Session = Depends(get_db)):
     return promoter
 
 @router.post("/", response_model=PromoterResponse)
-def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db)):
+def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db), current_user: dict = Depends(require_manager)):
     try:
         promoter = Promoter(
             promoter_id = promoter_data.promoter_id ,
@@ -52,7 +52,7 @@ def add_promoter(promoter_data:PromoterCreate, db: Session = Depends(get_db)):
         )
 
 @router.put("/{promoter_id}", response_model=PromoterResponse)
-def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session = Depends(get_db)):
+def update_promoter(promoter_id: int, promoter_data:PromoterUpdate, db : Session = Depends(get_db), current_user: dict = Depends(require_manager)):
     promoter = db.get(Promoter, promoter_id)
 
     if promoter is None:

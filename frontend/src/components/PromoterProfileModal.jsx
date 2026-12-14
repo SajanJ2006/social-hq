@@ -4,25 +4,23 @@ import Modal from "./Modal";
 import ActionButton from "./ActionButton";
 import DataTable from "./DataTable";
 
-import {
-    getPromoterStats,
-    getPromoterEventHistory
-} from "../utils/promoterAnalytics";
+import { getPromoterStats } from "../utils/promoterAnalytics";
+import LoadingState from "./LoadingState";
 
 function PromoterProfileModal({
     promoter,
-    guestlists,
-    events,
+    history = [],
+    loading = false,
+    error = "",
+    onRetry,
     onClose,
     onEdit,
     onDelete
 }) {
 
-    const stats = getPromoterStats(promoter, guestlists)
+    const stats = getPromoterStats(promoter)
 
-    const history = getPromoterEventHistory(promoter, guestlists, events)
-
-    const canDelete = !guestlists.some(entry => entry.promoter_id === promoter.promoter_id)
+    const canDelete = Boolean(onDelete)
 
     const initials = promoter.name
         .split(" ")
@@ -34,12 +32,13 @@ function PromoterProfileModal({
 
     const columns = [
         {
-            key: "event_name",
+            key: "Event_name",
             label: "Event"
         },
         {
-            key: "event_date",
-            label: "Date"
+            key: "Event_date",
+            label: "Date",
+            render: event => event.Event_date ?? "Not set"
         },
         {
             key: "registrations",
@@ -51,7 +50,8 @@ function PromoterProfileModal({
         },
         {
             key: "attendance",
-            label: "Attendance"
+            label: "Attendance",
+            render: event => event.attendance ?? "—"
         },
         {
             key: "conversionRate",
@@ -101,7 +101,7 @@ function PromoterProfileModal({
 
                     <div>
                         <span>Attendance</span>
-                        <strong>{stats.attendance}</strong>
+                        <strong>{stats.attendance ?? "—"}</strong>
                     </div>
 
                     <div>
@@ -141,13 +141,15 @@ function PromoterProfileModal({
 
                     <h3>Event Performance History</h3>
 
-                    <DataTable
+                    {loading ? <LoadingState title="Loading performance history…" compact /> : error ? (
+                        <div role="alert"><p>{error}</p><ActionButton onClick={onRetry}>Retry</ActionButton></div>
+                    ) : <DataTable
                         columns = {columns}
                         rows = {history}
-                        rowKey = "event_id"
+                        rowKey = "Event_id"
                         emptyMessage = "No event history"
-                        emptyDescription = "This promoter has not registered guests for any events."
-                    />
+                        emptyDescription = "This promoter has no eligible registrations or recorded arrivals."
+                    />}
 
                 </div>
 
@@ -157,14 +159,15 @@ function PromoterProfileModal({
                         variant = "danger"
                         icon = {Trash2}
                         disabled = {!canDelete}
-                        onClick = {() => onDelete(promoter)}
+                        onClick = {() => onDelete?.(promoter)}
                     >
                         Delete Promoter
                     </ActionButton>
 
                     <ActionButton
                         icon = {Pencil}
-                        onClick = {() => onEdit(promoter)}
+                        disabled = {!onEdit}
+                        onClick = {() => onEdit?.(promoter)}
                     >
                         Edit Profile
                     </ActionButton>
@@ -173,7 +176,7 @@ function PromoterProfileModal({
 
                 {!canDelete && (
                     <p className = "guest-delete-hint">
-                        Promoters with registration history cannot be deleted.
+                        Promoter creation, editing and deletion are not connected yet.
                     </p>
                 )}
 

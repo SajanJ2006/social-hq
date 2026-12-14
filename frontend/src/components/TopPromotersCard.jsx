@@ -1,51 +1,44 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Trophy, ArrowRight } from "lucide-react"
 import { Link } from "react-router-dom"
-
-const promoterData = [
-    {
-        id: 1,
-        name: "Alex Jones",
-        registrations: 650,
-        arrivals: 338
-    },
-    {
-        id: 2,
-        name: "Micheal Finnogan",
-        registrations: 502,
-        arrivals: 202
-    },
-    {
-        id: 3,
-        name: "Jordan Chow",
-        registrations: 800,
-        arrivals: 180
-    },
-    {
-        id: 4,
-        name: "Ryan Patel",
-        registrations: 700,
-        arrivals: 155
-    },
-    {
-        id: 5,
-        name: "Sammy Willson",
-        registrations: 380,
-        arrivals: 120
-    },
-]
+import { useAuth } from "../context/AuthContext"
+import { loadPerformanceCard } from "../api/promoterPerformance"
+import { getPromoterRankings } from "../utils/promoterAnalytics"
+import LoadingState from "./LoadingState"
+import ActionButton from "./ActionButton"
 
 function TopPromotersCard() {
 
+    const { user, request } = useAuth()
+    const isManager = user?.roles?.includes("manager") ?? false
+    const scope = isManager ? `manager:${user?.person_id}` : `promoter:${user?.promoterID}`
+    const [result, setResult] = useState({ scope: null, promoters: [], error: "" })
+    const [loading, setLoading] = useState(true)
+    const [reload, setReload] = useState(0)
     const [sortBy, setSortBy] = useState("arrivals")
 
-    const rankedPromoters = [...promoterData].sort((a, b) => b[sortBy] - a[sortBy])
-    
-    const highestValue = rankedPromoters[0]?.[sortBy] || 1
-    
+    useEffect(() => {
+        let active = true
+        loadPerformanceCard(request, isManager).then(promoters => {
+            if (active) setResult({ scope, promoters, error: "" })
+        }).catch(error => {
+            if (active) setResult({ scope, promoters: [], error: error.message })
+        }).finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
+    }, [request, isManager, scope, reload])
+
+    // Never retain a manager's peer results when the signed-in scope changes.
+    const current = result.scope === scope
+    const busy = loading || !current
+    const error = current ? result.error : ""
+    const rankedPromoters = getPromoterRankings(current ? result.promoters : [])
+        .sort((a, b) => b.stats[sortBy] - a.stats[sortBy]).slice(0, 5)
+    const highestValue = rankedPromoters[0]?.stats[sortBy] || 1
+
     const getInitials = (name) => {
         return name
             .split(" ")
+            .filter(Boolean)
             .map(word => word[0])
             .slice(0, 2)
             .join("")
@@ -58,8 +51,8 @@ function TopPromotersCard() {
             <div className = "promoters-card-header">
 
                 <div className = "analytics-heading">
-                    <h2>Top Promoters</h2>
-                    <p>Individual promoter performance</p>
+                    <h2>{isManager ? "Top Promoters" : "Your Performance"}</h2>
+                    <p>{isManager ? "Individual promoter performance" : "Your registrations and arrivals"}</p>
                 </div>
 
                 <div className = "promoters-trophy">
@@ -70,38 +63,42 @@ function TopPromotersCard() {
             <select 
                 className = "analytics-select"
                 value = {sortBy}
+                aria-label = {isManager ? "Rank promoters by" : "Performance metric"}
+                disabled = {busy || Boolean(error)}
                 onChange = {(event) =>  setSortBy(event.target.value)}
             >
                 <option value = "arrivals">
-                    Rank by arrivals
+                    {isManager ? "Rank by arrivals" : "Show arrivals"}
                 </option>
 
                 <option value = "registrations">
-                    Rank by registrations
+                    {isManager ? "Rank by registrations" : "Show registrations"}
                 </option>
             
             </select>
 
             <div className = "promoter-rankings">
 
-                {rankedPromoters.map((promoter,index) => {
+                {busy ? <LoadingState title="Loading performance…" compact /> : error ? (
+                    <div role="alert"><p>{error}</p><ActionButton onClick={() => { setLoading(true); setReload(value => value + 1) }}>Retry</ActionButton></div>
+                ) : rankedPromoters.length === 0 ? <p className="promoter-leaderboard-empty">No promoters available.</p> : rankedPromoters.map((promoter,index) => {
 
                     const rank = index + 1
                     const rankColor =
-                        rank === 1 ? "gold" :
+                        !isManager ? "default" : rank === 1 ? "gold" :
                         rank === 2 ? "blue" :
                         rank === 3 ? "red" :
                         "default"
                     
-                    const percentage = ((promoter[sortBy] / highestValue) * 100)
+                    const percentage = ((promoter.stats[sortBy] / highestValue) * 100)
 
                     return (
                         <div
-                            key = {promoter.id}
+                            key = {promoter.promoter_id}
                             className = {`promoter-ranking rank-${rankColor}`}
                         >
                             <span className = "promoter-rank-number">
-                                {String(rank).padStart(2, "0")}
+                                {isManager ? String(rank).padStart(2, "0") : "YOU"}
                             </span>
 
                             <div className = "promoter-avatar">
@@ -113,7 +110,7 @@ function TopPromotersCard() {
                                 <h3>{promoter.name}</h3>
 
                                 <span>
-                                    {promoter.registrations} registrations
+                                    {promoter.stats.registrations} registrations
                                 </span>
                                 <div className = "promoter-progress-track">
                                     <div
@@ -126,7 +123,7 @@ function TopPromotersCard() {
 
                             <div className = "promoter-ranking-value">
                                     <strong>
-                                        {promoter[sortBy]}                            
+                                        {promoter.stats[sortBy]}
                                     </strong>
 
                                     <span>
@@ -143,10 +140,10 @@ function TopPromotersCard() {
             </div>
 
             <Link
-                to = "/promoters"
+                to = {isManager ? "/promoters" : "/guestlists"}
                 className = "promoters-card-link"
             >
-                View all promoters
+                {isManager ? "View all promoters" : "View your guestlist"}
                 <ArrowRight size = {16}/>
             </Link>
         

@@ -8,9 +8,9 @@ const rankColors = [
     "#ff334b"
 ]
 
-function PromoterLeaderboard({promoters, guestlists, onSelectPromoter}) {
+function PromoterLeaderboard({promoters, onSelectPromoter}) {
 
-    const rankings = getPromoterRankings(promoters, guestlists).slice(0, 5)
+    const rankings = getPromoterRankings(promoters).slice(0, 5)
 
     return (
         <div className = "management-panel promoter-leaderboard">

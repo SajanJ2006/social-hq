@@ -90,8 +90,8 @@ The existing Blackbook layout, profile forms, search, grid/list views and birthd
 summaries are retained. Load/save failures are shown without inventing saved guests.
 Blackbook does not combine server guest IDs with the other screens' demo guestlist
 records: registration/attendance metrics and history are marked unconnected, and guest
-deletion is disabled until a separate implementation. Guestlist and Check-in integration are documented below. Promoters still uses mock
-data; Blackbook history remains a separate connection.
+deletion is disabled until a separate implementation. Guestlist, Check-in and promoter performance integration are documented below.
+Blackbook history remains a separate connection.
 
 Guest regression tests use isolated SQLite with the committed DDL's unique email/phone
 constraints mirrored in the fixture. They verify persistence, nullable fields, conflicts,
@@ -167,8 +167,8 @@ Guestlist tests use an isolated relational SQLite database with real auth, queri
 foreign keys and unique constraints. They cover registration/guest persistence, ownership,
 privacy, duplicate enforcement, deletion after arrival, cancellation and atomic rollback.
 They do not verify MySQL concurrency or execute the migration on Sachit's database.
-Dashboard/Promoters analytics and their older stored procedures remain a separate,
-unconnected feature and must adopt the same cancellation policy when connected.
+Promoter performance now uses the same canonical attendance rules, as documented
+below. The remaining dashboard widgets are not yet connected.
 
 
 ## Check-in
@@ -211,4 +211,60 @@ No new SQL migration is required for this slice: the attendance fields already e
 Sachit must still verify the deployed schema and the prior event-field and guestlist
 uniqueness migrations. Automated tests and browser verification use an isolated database;
 live MySQL connectivity, deployed constraints and concurrent MySQL behavior remain
-unverified. Dashboard/Promoters analytics and Blackbook history are still separate work.
+unverified. Promoter performance is documented below; remaining dashboard widgets and Blackbook
+history are still separate work.
+
+
+## Promoter performance and rankings (approved 2026-12-13)
+
+The manager Promoters page now reads actual promoter contact records and server-computed
+performance: team cards, top-five leaderboard, directory sorting/search and per-event
+profile history. Its Add/Edit/Delete controls remain visible but disabled: promoter
+account/profile management is a separate unfinished feature. Existing promoter POST/PUT
+routes now require manager authentication; this does not make those contracts complete.
+
+The analytics router is registered. These read-only endpoints query the existing tables
+through SQLAlchemy; no installed stored procedures or new migration are required:
+
+- GET /analytics/promoters: manager-only full directory/rankings and contact fields.
+- GET /analytics/promoters/me: signed-in promoter's own all-time totals/contact fields,
+  with no peer results, team counts or global rank. Manager-only accounts have no 'me'
+  promoter profile unless they also have the promoter role.
+- GET /analytics/promoters/{promoter_id}: manager or that promoter only, returning the
+  profile totals plus events, with Event_id/Event_name/Event_date and per-event totals.
+- GET /analytics/overview: manager-only real table counts/registration totals; these
+  counts are now available, but the dashboard overview widgets are not wired to them.
+
+Promoter responses include promoter_id, person_id, name, alias, email, phone,
+registrations, arrivals, attendance and conversion_rate. Attendance means people admitted,
+not arrived registrations. Event history has the same performance fields and exact DDL
+event names. Display names use PERSON first/last name, then alias, then the promoter ID.
+Promoters with no bookings remain visible with real zeros and empty history.
+
+All calculations share the canonical attendance projection with Check-in: one effective
+attendance row per registration, preferring an explicit conversion link and supporting
+legacy guest/event attendance. Multiple conversion links do not multiply registrations
+or group sizes. Unknown historical party sizes return null attendance, never an invented
+one-person group. Registrations count status 1 OR an actual arrival; cancelled unarrived
+entries are excluded, and cancelling an arrived entry does not erase credit. Guestlist
+0/1 codes remain provisional and independent of EVENT status. Counts are all-time; event
+history is newest date first and does not include events with zero eligible bookings.
+Conversion is arrivals/registrations * 100, displayed to one decimal; zero bookings is 0.
+Rankings preserve arrivals descending, conversion descending, registrations descending,
+then promoter_id ascending for deterministic ties. Equal group sizes on different bookings
+are counted separately. Unknown event dates remain null.
+
+The dashboard promoter card reads global rankings for managers and only personal totals
+for promoters, labelled Your Performance/YOU with a guestlist link. It never describes
+a promoter's personal card as global rank one. Data is gated to the signed-in scope so
+manager peer results do not linger after an account/scope change. Remaining dashboard
+cards/event widgets still use demo data and are labelled accordingly. No cross-session
+live polling is introduced; revisit/reload to read changes from another staff session.
+
+sql-ddl/stored-procedures.sql is retained and marked LEGACY: its older calculations are
+not the current API source and must not be used as this feature's deployment upgrade.
+The current read paths use portable table queries and need no procedure installation.
+Sachit must still verify his live MySQL configuration, schema and previous migrations.
+New backend tests query an isolated database with real auth/ORM data; they cover private
+owner access, actual check-ins, cancellation, zero records, legacy attendance, duplicate
+links, group totals, rounding and history. They do not verify Sachit's deployed MySQL.

@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import guests, guestlist, events, venues, reservation, attendance, promoters, conversion, auth
+from routers import guests, guestlist, events, venues, reservation, attendance, promoters, conversion, auth, analytics
 
 app = FastAPI()
 
@@ -31,6 +31,7 @@ app.include_router(attendance.router)
 app.include_router(promoters.router)
 app.include_router(conversion.router)
 app.include_router(auth.router)
+app.include_router(analytics.router)
 
 @app.get("/")
 def home():

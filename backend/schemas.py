@@ -388,3 +388,29 @@ class DoorStaffResponse(BaseModel):
     staff_id: int
 
     model_config = ConfigDict(from_attributes=True)
+
+# Read-only promoter performance; no guest contacts/notes are included.
+class PromoterPerformanceStats(BaseModel):
+    registrations: int = Field(ge=0)
+    arrivals: int = Field(ge=0)
+    attendance: int | None = Field(ge=0)
+    conversion_rate: float = Field(ge=0, le=100)
+
+
+class PromoterPerformanceResponse(PromoterPerformanceStats):
+    promoter_id: int
+    person_id: int | None
+    name: str
+    alias: str | None
+    email: str | None
+    phone: str | None
+
+
+class PromoterEventPerformanceResponse(PromoterPerformanceStats):
+    Event_id: int
+    Event_name: str
+    Event_date: date | None
+
+
+class PromoterPerformanceDetail(PromoterPerformanceResponse):
+    events: list[PromoterEventPerformanceResponse]
