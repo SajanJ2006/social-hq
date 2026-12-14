@@ -22,7 +22,7 @@ function Venues() {
 
     const { user } = useAuth()
 
-    const { venues, setVenues, venueTables, setVenueTables, events, setEvents } = useData()
+    const { venues, setVenues, venueTables, setVenueTables, events, setEvents, staff } = useData()
 
     const canManageVenues = user?.role === ROLES.MANAGER
 
@@ -146,6 +146,11 @@ function Venues() {
 
         if (!canManageVenues) return
 
+        if (staff.some(member => member.venue_id === deletingVenue.venue_id)) {
+            alert("Reassign all staff members before deleting this venue.")
+            return
+        }
+
         setSelectedVenueID(null)
 
         setDeletingVenue(venue)
@@ -159,7 +164,9 @@ function Venues() {
 
         const hasTables = venueTables.some(table => table.venue_id === deletingVenue.venue_id)
 
-        if (hasEvents || hasTables) {
+        const hasStaff = staff.some(member => member.venue_id === deletingVenue.venue_id)
+
+        if (hasEvents || hasTables || hasStaff) {
 
             alert("This venue cannot be deleted because it has associated events or tables.")
 
@@ -441,6 +448,7 @@ function Venues() {
                     venue = {selectedVenue}
                     venueTables = {venueTables}
                     events = {events}
+                    staff = {staff}
                     onClose = {() => setSelectedVenueID(null)}
                     onEdit = {handleEditVenue}
                     onDelete = {handleRequestDeleteVenue}

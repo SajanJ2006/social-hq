@@ -3545,3 +3545,198 @@
   }
 
 }
+
+/* Last bit of css */
+
+/* Staff Management Stuff */
+
+.staff-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.staff-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.staff-avatar.staff-manager {
+  color: #ff334b;
+  background: rgba(255, 51, 75, 0.12);
+  border: 1px solid rgba(255, 51, 75, 0.25);
+}
+
+.staff-avatar.staff-door_staff {
+  color: #ffd230;
+  background: rgba(255, 210, 48, 0.12);
+  border: 1px solid rgba(255, 210, 48, 0.25);
+}
+
+
+/* Staff Role Badges */
+
+.staff-role {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.staff-role.staff-manager {
+  color: #ff334b;
+  background: rgba(255, 51, 75, 0.10);
+}
+
+.staff-role.staff-door_staff {
+  color: #ffd230;
+  background: rgba(255, 210, 48, 0.10);
+}
+
+
+/* Staff Directory */
+
+.staff-page .data-table {
+  min-width: 900px;
+}
+
+.staff-identity .table-primary-cell span {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.staff-page .table-action-button {
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.staff-page .table-action-button:hover {
+  color: #397bff;
+  background: rgba(57, 123, 255, 0.10);
+}
+
+
+/* Staff Profile */
+
+.staff-profile-heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #29292e;
+}
+
+.staff-avatar-large {
+  width: 76px;
+  height: 76px;
+  font-size: 28px;
+}
+
+.staff-profile-heading h2 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.staff-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.staff-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  background: #0c0c0e;
+  border: 1px solid #29292e;
+  border-radius: var(--radius-md);
+}
+
+.staff-contact-item svg {
+  color: #397bff;
+  flex-shrink: 0;
+}
+
+.staff-contact-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.staff-contact-item span {
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.staff-contact-item strong {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+
+/* Responsive Staff Management */
+
+@media (max-width: 768px) {
+
+  .staff-profile-heading {
+      gap: 14px;
+  }
+
+  .staff-profile-heading h2 {
+      font-size: 24px;
+  }
+
+  .staff-avatar-large {
+      width: 60px;
+      height: 60px;
+      font-size: 22px;
+  }
+
+  .staff-contact-item {
+      padding: 14px;
+  }
+}
+
+@media (max-width: 540px) {
+
+  .staff-contact-grid {
+      grid-template-columns: 1fr;
+  }
+
+  .staff-profile-heading h2 {
+      font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .staff-page .table-action-button {
+      transition: none;
+  }
+}

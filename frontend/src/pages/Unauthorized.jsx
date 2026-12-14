@@ -29,7 +29,7 @@ function Unauthorized() {
                     to access this part of SOCIAL HQ
                 </p>
 
-                <Link to = {homePath} className = "unauthorizd-button">
+                <Link to = {homePath} className = "unauthorized-button">
                     <ArrowLeft size = {18} />
                     Return to workspace
                 </Link>

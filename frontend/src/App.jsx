@@ -1,5 +1,5 @@
 import './App.css'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -16,7 +16,8 @@ import ProtectedRoute from './components/ProtectedRoute'
 import RoleRoute from './components/RoleRoute'
 import Unauthorized from './pages/Unauthorized'
 import CheckIn from './pages/CheckIn'
-import { PERMISSIONS } from './config/permissions'
+import { PERMISSIONS, ROLES } from './config/permissions'
+import { useAuth } from './context/AuthContext'
 /* 
 function App() {
   return (
@@ -81,6 +82,8 @@ export default App
 */
 
 function App () {
+
+  const { user } = useAuth()
   return (
     <Routes>
 
@@ -90,11 +93,9 @@ function App () {
 
         <Route path = "/" element = {<Layout />}>
 
-          <Route element = {
-
-            <RoleRoute allowedRoles = {PERMISSIONS.OVERVIEW} />
-          }> 
-
+          <Route element = {user?.role === ROLES.DOOR_STAFF ? <Navigate to = "/check-in" replace /> : <RoleRoute allowedRoles = {PERMISSIONS.OVERVIEW} />
+          
+          }>
             <Route index element = {<Dashboard />} />
 
           </Route>

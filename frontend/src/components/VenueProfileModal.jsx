@@ -5,7 +5,7 @@ import ActionButton from "./ActionButton";
 import DataTable from "./DataTable";
 import StatusBadge from "./StatusBadge";
 
-function VenueProfileModal({venue, venueTables, events, onClose, onEdit, onDelete, onAddTable, onEditTable, onDeleteTable}) {
+function VenueProfileModal({venue, venueTables, events, staff, onClose, onEdit, onDelete, onAddTable, onEditTable, onDeleteTable}) {
 
     const tables = venueTables.filter(table => table.venue_id === venue.venue_id).sort((a, b) => a.table_no - b.table_no)
 
@@ -13,7 +13,9 @@ function VenueProfileModal({venue, venueTables, events, onClose, onEdit, onDelet
 
     const totalSeats = tables.reduce((total, table) => total + table.seats, 0)
 
-    const canDelete = venueEvents.length === 0 && tables.length === 0
+    const assignedStaff = staff.filter(member => member.venue_id === venue.venue_id)
+
+    const canDelete = venueEvents.length === 0 && tables.length === 0 && assignedStaff.length === 0
 
     const tableColumns = [
         {
@@ -188,8 +190,7 @@ function VenueProfileModal({venue, venueTables, events, onClose, onEdit, onDelet
 
                 {!canDelete && (
                     <p className = "guest-delete-hint">
-                        Venues with associated events or tables
-                        cannot be deleted.
+                        This venue cannot be deleted while it has associated events, VIP tables, or assigned staff.
                     </p>
                 )}
 

@@ -6,6 +6,8 @@ import { mockGuestlists, mockGuestOptions, mockPromoterOptions } from "../data/m
 
 import { mockVenues, mockVenueTables } from "../data/mockVenues.js";
 
+import { mockStaff } from "../data/mockStaff.js";
+
 function DataProvider({ children }) {
 
     const [events, setEvents] = useState(mockEvents)
@@ -20,6 +22,8 @@ function DataProvider({ children }) {
 
     const [venueTables, setVenueTables] = useState(mockVenueTables)
 
+    const [staff, setStaff] = useState(mockStaff)
+
     return (
         <DataContext.Provider value = {{
             events,
@@ -33,7 +37,9 @@ function DataProvider({ children }) {
             venues,
             setVenues,
             venueTables,
-            setVenueTables
+            setVenueTables,
+            staff,
+            setStaff
         }}
         >
             {children}
