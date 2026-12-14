@@ -1,5 +1,5 @@
 import './App.css'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
@@ -10,18 +10,19 @@ import Promoters from './pages/Promoters'
 import Venues from './pages/Venues'
 import Staff from './pages/Staff'
 
-import Login from './pages/Login' 
+import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 
 import RoleRoute from './components/RoleRoute'
 import Unauthorized from './pages/Unauthorized'
 import CheckIn from './pages/CheckIn'
-import { PERMISSIONS } from './config/permissions'
-/* 
+import { PERMISSIONS, ROLES } from './config/permissions'
+import { useAuth } from './context/AuthContext'
+/*
 function App() {
   return (
-    
-    <main className = "welcome-screen"> 
+
+    <main className = "welcome-screen">
 
       <Brand />
 
@@ -55,7 +56,7 @@ function App() {
 
       </div>
 
-      
+
     </div>
   )
 }
@@ -65,7 +66,7 @@ export default App
 
 
 function App() {
-  return ( 
+  return (
     <Layout>
 
       <h1>Boom</h1>
@@ -81,6 +82,8 @@ export default App
 */
 
 function App () {
+
+  const { user } = useAuth()
   return (
     <Routes>
 
@@ -90,11 +93,9 @@ function App () {
 
         <Route path = "/" element = {<Layout />}>
 
-          <Route element = {
+          <Route element = {user?.role === ROLES.DOOR_STAFF ? <Navigate to = "/check-in" replace /> : <RoleRoute allowedRoles = {PERMISSIONS.OVERVIEW} />
 
-            <RoleRoute allowedRoles = {PERMISSIONS.OVERVIEW} />
-          }> 
-
+          }>
             <Route index element = {<Dashboard />} />
 
           </Route>
@@ -102,17 +103,17 @@ function App () {
           <Route element = {
 
             <RoleRoute allowedRoles = {PERMISSIONS.EVENTS} />
-          }> 
+          }>
 
             <Route path = "events" element = {<Events />} />
-            
+
           </Route>
 
           <Route element = {
 
             <RoleRoute allowedRoles = {PERMISSIONS.GUESTLISTS} />
-          
-          }> 
+
+          }>
 
             <Route path = "guestlists" element = {<Guestlists />} />
 
@@ -122,8 +123,8 @@ function App () {
           <Route element = {
 
             <RoleRoute allowedRoles = {PERMISSIONS.GUESTS} />
-          
-          }> 
+
+          }>
 
             <Route path = "guests" element = {<Guests />} />
 
@@ -134,7 +135,7 @@ function App () {
 
             <RoleRoute allowedRoles = {PERMISSIONS.PROMOTERS} />
 
-          }> 
+          }>
 
             <Route path = "promoters" element = {<Promoters />} />
 
@@ -145,7 +146,7 @@ function App () {
 
             <RoleRoute allowedRoles = {PERMISSIONS.VENUES} />
 
-          }> 
+          }>
 
             <Route path = "venues" element = {<Venues />} />
 
@@ -156,7 +157,7 @@ function App () {
 
             <RoleRoute allowedRoles = {PERMISSIONS.STAFF} />
 
-          }> 
+          }>
 
             <Route path = "staff" element = {<Staff />} />
 
@@ -167,7 +168,7 @@ function App () {
 
             <RoleRoute allowedRoles = {PERMISSIONS.CHECK_IN} />
 
-          }> 
+          }>
 
             <Route path = "check-in" element = {<CheckIn />} />
 

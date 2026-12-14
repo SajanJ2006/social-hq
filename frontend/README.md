@@ -152,3 +152,16 @@ Staff/promoter deletion preserves the contact, account and other profiles. Guest
 PERSON only if it is no longer shared by staff, promoters or an account. An account with no remaining
 role cannot sign in. This feature adds no reservation/account/promoter-company delete UI.
 No new migration/procedure installation is needed; see backend/README.md for Sachit's schema checks.
+
+
+## UI branch merge (2026-12-13)
+
+Merged UI through 71ac84d, including Sajan's staff, venue and VIP-table form components,
+DataProvider filename correction/data additions, door-staff home redirect, and access-denied
+button styling fix. Existing API-connected event/staff/venue screens and protected deletion
+were preserved during conflict resolution; incoming mock handlers do not replace them.
+Staff/venue/table and promoter create/edit integrations remain unfinished, with their
+controls disabled. Their UI components define the next integration work. Only features
+present on the UI branch are integration scope; absent reservation, promoter-company or
+account-creation screens are not assumed to be required new UI. No new API/SQL feature
+is implemented by this merge.
