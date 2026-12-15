@@ -119,18 +119,4 @@ Frontend, from `frontend/`:
 npm test
 npm run lint
 npm run build
-```
-
-Backend tests use an isolated SQLite database; frontend tests simulate API responses.
-Test the running website with MySQL as well to verify your local configuration.
-
-## Hosting and troubleshooting
-
-For production, build the frontend and serve `frontend/dist/`. Configure an `/api` reverse
-proxy to the backend, or set `VITE_API_BASE_URL` before building and configure backend
-`CORS_ORIGINS`. The Vite development proxy is not included in the production build.
-
-If requests fail, confirm that MySQL and the API are running, the backend configuration
-matches the intended database, and the frontend points to the API address. MySQL credentials
-are different from Social HQ sign-in credentials. A response from the API root confirms
-the server is running; a successful authenticated database request verifies database access.
+```.
