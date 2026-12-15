@@ -51,7 +51,6 @@ CREATE TABLE DOOR_STAFF(
     FOREIGN KEY (Staff_id) REFERENCES STAFF(Staff_id)
 );
 
--- TODO: contract update
 CREATE TABLE `EVENT`(
     Event_id INT AUTO_INCREMENT PRIMARY KEY,
     Event_name varchar(50),
@@ -98,7 +97,6 @@ CREATE TABLE GUESTLIST(
     Promoter_id INT, 
     Person_id INT, 
     Event_id INT,
-    -- Prevent the same guest being registered twice for one event.
     CONSTRAINT uq_guestlist_person_event UNIQUE (Person_id, Event_id),
     FOREIGN KEY (Person_id) REFERENCES GUEST(Person_id),
     FOREIGN KEY (Promoter_id) REFERENCES PROMOTER(Promoter_id),
