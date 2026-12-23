@@ -1,122 +1,147 @@
-# Social HQ
+# SOCIAL HQ
 
-Social HQ is a nightclub management web application for organizing events, guestlists,
-guest profiles, promoters, staff, venues and VIP tables. It connects a React interface
-to a FastAPI backend and a MySQL database.
+### Business operations. Centralized.
 
-## Features and access
+**A full-stack CRM and business operations management platform for event-driven businesses.**
 
-| Role | Available features |
-| --- | --- |
-| ADMIN | Dashboard, event management, guestlists, Blackbook profiles and attendance history, promoter performance, staff accounts, venues, VIP tables and check-in. |
-| Promoter | Dashboard, event viewing, own guestlist registrations and own performance. Can search basic Blackbook contacts and create guests while registering them. |
-| Door Staff | Check-in for Active events, including recorded arrival times and group sizes. |
+SOCIAL HQ brings customer relationships, event management, registration workflows, venue operations and performance analytics into one database-backed workspace. Managers can track activity across multiple venues, review customer and promoter histories, and coordinate event arrivals through a centralized interface.
 
-Guestlist registration supports searching returning guests by name or phone, or creating
-a guest and registering them in the same popup. Deletion controls protect linked booking
-and attendance history. Venue capacity determines event capacity.
+![Social HQ command center displaying upcoming events, customer totals, event performance and promoter rankings](docs/social-hq/screenshots/dashboard.webp)
 
-## Project layout
+> Product screenshots use a fictional demonstration dataset. They do not represent actual customers, live business activity or production usage.
 
-- [`frontend/`](frontend/README.md): React/Vite website, pages, reusable components and API connections.
-- [`backend/`](backend/README.md): FastAPI routes, validation, authentication and database operations.
-- [`sql-ddl/`](sql-ddl/): database schema, migrations and reference SQL.
-- [`requirements.txt`](requirements.txt): backend Python dependencies.
+## Platform capabilities
 
-## Requirements
+| Module | Capabilities |
+|---|---|
+| Command Center | Upcoming event overview, registration targets, key metrics and performance charts |
+| Event Management | Create and manage events, schedules, venue assignments and event statuses |
+| Customer CRM | Searchable customer directory, profiles, registration history, birthdays and repeat attendance |
+| Registration | Event guestlists, promoter attribution, registration status and search |
+| Check-in | Verify registrations, record group sizes and track arrivals |
+| Performance Analytics | Event comparisons, promoter rankings, customer conversion and historical performance |
+| Venue Management | Venue capacity, VIP table configurations and seating |
+| Staff Management | Staff directory, role management and venue assignments |
 
-- Python 3.12 or newer.
-- Node.js 22.12 or newer, with npm.
-- A running MySQL server and access to create or use a database.
-- A MySQL client, such as MySQL Workbench, for importing the schema.
+## Technology stack
 
-MySQL Workbench manages connections; the MySQL server stores the data. Separate local
-servers hold separate data. To share data, backend instances must connect to the same database.
+| Layer | Technologies |
+|---|---|
+| Frontend | React, JavaScript, Vite, React Router, Recharts |
+| Backend | Python, FastAPI, SQLAlchemy, Pydantic |
+| Database | MySQL, relational SQL schema |
+| Authentication | JWT authentication, Argon2 password hashing |
+| Testing | Pytest, Vitest, React Testing Library |
 
-## Local setup
+## Product gallery
 
-Run the following commands from the repository root unless a step says otherwise.
+### Customer relationship management
 
-### 1. Prepare the database
+The Blackbook module maintains customer profiles and connects individual customers to registrations, attendance and conversion history.
 
-For a new installation, create a database, select it, and execute
-[`sql-ddl/Project DDL.sql`](sql-ddl/Project%20DDL.sql) using your MySQL client. For example:
+![Customer CRM directory with individual registration, arrival and conversion metrics](docs/social-hq/screenshots/customer-directory.webp)
 
-```sql
-CREATE DATABASE social_hq;
-USE social_hq;
+[View individual customer profile](docs/social-hq/screenshots/customer-profile.webp)
+
+### Event operations
+
+Manage event schedules and registrations, with live check-in workflows that track actual attendance and group sizes.
+
+![Event management dashboard with scheduled, active and completed events](docs/social-hq/screenshots/events.webp)
+
+[View guestlist management](docs/social-hq/screenshots/guestlists.webp) · [View guest check-in](docs/social-hq/screenshots/check-in.webp)
+
+### Performance analytics
+
+Compare bookings against arrivals and evaluate promoter performance through aggregate metrics, rankings and individual histories.
+
+![Promoter performance dashboard and leaderboard](docs/social-hq/screenshots/promoter-analytics.webp)
+
+### Venue and staff management
+
+Configure venue capacities and VIP tables, and organize staff assignments across multiple locations.
+
+![Venue management directory with capacity and VIP table configurations](docs/social-hq/screenshots/venues.webp)
+
+[View staff management](docs/social-hq/screenshots/staff.webp)
+
+## System architecture
+
+```mermaid
+flowchart TD
+    A["React + Vite<br/>Application interface"] <-->|HTTP / JSON| B["FastAPI + Python<br/>API and business logic"]
+    B <-->|SQLAlchemy ORM| C[("MySQL<br/>15 relational tables")]
 ```
 
-Then run the DDL file in that selected database. The application does not create tables
-automatically. For an existing database, review the applicable files in
-[`sql-ddl/migrations/`](sql-ddl/migrations/) instead of rerunning the table-creation script.
-The current API does not require installing `stored-procedures.sql`.
+The frontend handles interactive application workflows and visualizations. FastAPI exposes the backend services and request validation, while SQLAlchemy connects the application to MySQL. Authentication and role-based access controls distinguish administrative, promoter and door-staff workflows.
 
-### 2. Configure the backend
+### Relational database design
 
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-cp -n backend/.env.example backend/.env
+The database uses primary keys, foreign keys and uniqueness constraints to connect operational records rather than storing disconnected lists. The following diagram illustrates selected relationships in the implemented schema (not the complete ERD).
+
+```mermaid
+erDiagram
+    PERSON ||--o| GUEST : "guest profile"
+    PERSON ||--o{ PROMOTER : "promoter profile"
+    PERSON ||--o{ STAFF : "staff profile"
+    VENUE ||--o{ EVENT : hosts
+    VENUE ||--o{ VENUE_TABLE : contains
+    GUEST ||--o{ GUESTLIST : registers
+    EVENT ||--o{ GUESTLIST : receives
+    PROMOTER ||--o{ GUESTLIST : attributes
+    GUEST ||--o{ ATTENDANCE : checks_in
+    EVENT ||--o{ ATTENDANCE : records
+    GUESTLIST ||--o{ CONVERSION : links
+    ATTENDANCE ||--o{ CONVERSION : links
 ```
 
-Edit `backend/.env` with your MySQL host, port, database name, username and password.
-Set `JWT_SECRET_KEY` to a generated secret; you can generate one with:
+The full schema contains 15 relational tables, including identity and user account records, role-specific staff records, event management, guestlists, attendance, conversions, reservations and venue table configurations.
 
-```sh
-python -c "import secrets; print(secrets.token_hex(32))"
+See [database schema](sql-ddl/Project%20DDL.sql) and [stored procedures](sql-ddl/stored-procedures.sql).
+
+## Showcase dataset
+
+The screenshots were captured using the working application with synthetic records in a separate local demonstration database.
+
+| Entity | Demo records |
+|---|---:|
+| Customer profiles | 1,500 |
+| Guestlist entries | 5,000 |
+| Promoters | 40 |
+| Events | 60 |
+| Venues | 3 |
+| Staff members | 24 |
+| VIP tables | 60 |
+
+The dataset includes historical and upcoming events, registration statuses, and linked attendance records for demonstrating conversion analytics. All customer and operational records are fictional; the dataset is not a claim of production scale or business results.
+
+## Repository structure
+
+```text
+social-hq/
+├── backend/             # FastAPI app, routers, models, services and tests
+├── frontend/            # React application
+├── sql-ddl/             # Database schema, migrations and stored procedures
+├── requirements.txt     # Python dependencies
+└── docs/social-hq/      # Showcase screenshots and local setup guide
 ```
 
-`cp -n` preserves an existing configuration file. Database credentials belong only in the
-backend configuration. See the [backend guide](backend/README.md) for configuration details
-and the one-time first-ADMIN setup. There is no public signup or default login account.
+## Run locally
 
-### 3. Start the backend
+Requirements: Python, Node.js/npm and MySQL.
 
-In a terminal with the virtual environment activated:
+See the [local setup guide](docs/social-hq/local-setup.md) for database initialization, environment configuration and starting both services. The [backend documentation](backend/README.md) provides additional project-specific details.
 
-```sh
-uvicorn main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
+When running locally:
 
-API: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- Frontend: `http://localhost:5173`
+- API: `http://127.0.0.1:8000`
+- Interactive API documentation: `http://127.0.0.1:8000/docs`
 
-Interactive API documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+## Project context
 
-### 4. Start the frontend
+Developed as a collaborative CPSC 471 Database Management Systems project at the University of Calgary, Fall 2026, with the goal of translating real operational workflows into a relational database-backed application.
 
-Open a second terminal at the repository root:
+---
 
-```sh
-cd frontend
-npm ci
-cp -n .env.example .env
-npm run dev
-```
-
-Open the address printed by Vite, normally [http://localhost:5173](http://localhost:5173),
-and sign in with an application account. The default frontend configuration forwards
-`/api` requests to `http://127.0.0.1:8000`. If your backend runs elsewhere, update
-`BACKEND_URL` in `frontend/.env` and restart Vite.
-
-After signing in, use the sidebar to navigate. Start with a venue, then add promoters
-and events before registering guests. Check-in requires the event's status to be Active.
-Refreshing the browser clears the current sign-in session.
-
-## Checks
-
-Backend, from the repository root with the virtual environment activated:
-
-```sh
-python -m pip install -r backend/requirements-test.txt
-python -m pytest backend/tests -q
-```
-
-Frontend, from `frontend/`:
-
-```sh
-npm test
-npm run lint
-npm run build
-```.
+**SOCIAL HQ** — Stay Social.
